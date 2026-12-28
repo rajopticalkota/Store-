@@ -1,33 +1,47 @@
-const crypto = require("crypto");
-
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
   res.setHeader("Cache-Control", "no-store, max-age=0");
 
-  if (req.method !== "GET" && req.method !== "POST") {
-    res.setHeader("Allow", "GET, POST");
+  if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const privateKey = (process.env.IMAGEKIT_PRIVATE_KEY || "").trim();
-  const publicKey = (process.env.IMAGEKIT_PUBLIC_KEY || "").trim();
-
   if (!privateKey) {
-    return res.status(500).json({ error: "ImageKit is not configured" });
+    return res.status(500).json({ error: "IMAGEKIT_PRIVATE_KEY missing in Vercel" });
   }
 
-  const token = crypto.randomUUID();
-  const expire = Math.floor(Date.now() / 1000) + 2400;
+  try {
+    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    const { file, fileName, folder } = body;
 
-  const signature = crypto
-    .createHmac("sha1", privateKey)
-    .update(token + expire)
-    .digest("hex");
+    if (!file || !fileName) {
+      return res.status(400).json({ error: "Missing file or fileName" });
+    }
 
-  return res.status(200).json({
-    token,
-    expire,
-    signature,
-    ...(publicKey ? { publicKey } : {}),
-  });
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("fileName", fileName);
+    formData.append("folder", folder || "/raj-optical-kota/products");
+    formData.append("useUniqueFileName", "true");
+
+    const basicAuth = Buffer.from(`${privateKey}:`).toString("base64");
+    const uploadRes = await fetch("https://imagekit.io", {
+      method: "POST",
+      headers: { Authorization: `Basic ${basicAuth}` },
+      body: formData,
+    });
+
+    const data = await uploadRes.json().catch(() => ({}));
+    if (!uploadRes.ok || !data.url) {
+      return res.status(uploadRes.status || 500).json({
+        error: data.message || `ImageKit rejected upload (${uploadRes.status})`,
+        help: data.help || "",
+      });
+    }
+
+    return res.status(200).json({ url: data.url });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || "Server upload failed" });
+  }
 };
