@@ -1,10 +1,11 @@
-
 const crypto = require("crypto");
 
 module.exports = async (req, res) => {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store, max-age=0");
 
-  if (req.method !== "GET") {
+  if (req.method !== "GET" && req.method !== "POST") {
+    res.setHeader("Allow", "GET, POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
@@ -16,6 +17,7 @@ module.exports = async (req, res) => {
   }
 
   const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
+  const publicKey = process.env.IMAGEKIT_PUBLIC_KEY;
 
   if (!privateKey) {
     return res.status(500).json({ error: "ImageKit is not configured" });
@@ -32,6 +34,7 @@ module.exports = async (req, res) => {
   return res.status(200).json({
     token,
     expire,
-    signature
+    signature,
+    ...(publicKey ? { publicKey } : {}),
   });
 };
