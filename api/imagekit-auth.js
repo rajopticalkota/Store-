@@ -9,15 +9,8 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const suppliedPassword = req.headers["x-upload-password"];
-  const savedPassword = process.env.IMAGEKIT_UPLOAD_PASSWORD;
-
-  if (!savedPassword || suppliedPassword !== savedPassword) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-
-  const privateKey = process.env.IMAGEKIT_PRIVATE_KEY;
-  const publicKey = process.env.IMAGEKIT_PUBLIC_KEY;
+  const privateKey = (process.env.IMAGEKIT_PRIVATE_KEY || "").trim();
+  const publicKey = (process.env.IMAGEKIT_PUBLIC_KEY || "").trim();
 
   if (!privateKey) {
     return res.status(500).json({ error: "ImageKit is not configured" });
