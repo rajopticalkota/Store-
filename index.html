@@ -2258,41 +2258,22 @@ footer,.store-footer{border-radius:14px}
 
                 // This same-origin Vercel API signs the upload. The ImageKit private key
                 // is never exposed in the browser or stored in the catalogue.
-                const authResponse = await fetch('/api/imagekit-auth', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ fileName })
-                });
-                if (!authResponse.ok) {
-                    const message = await authResponse.text();
-                    throw new Error(`ImageKit authentication failed (${authResponse.status}): ${message}`);
-                }
-                const auth = await authResponse.json();
-                if (!auth.token || !auth.expire || !auth.signature || !auth.publicKey) {
-                    throw new Error('ImageKit authentication response is incomplete.');
-                }
-
-                if (status) status.innerText = `Uploading photo ${photoIndex} to ImageKit…`;
-                const formData = new FormData();
-                formData.append('file', dataUrl);
-                formData.append('fileName', fileName);
-                formData.append('publicKey', auth.publicKey);
-                formData.append('token', auth.token);
-                formData.append('expire', String(auth.expire));
-                formData.append('signature', auth.signature);
-                formData.append('folder', '/raj-optical-kota/products');
-                formData.append('useUniqueFileName', 'true');
-
-                const uploadResponse = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
-                    method: 'POST',
-                    body: formData
-                });
-                const uploadResult = await uploadResponse.json().catch(() => ({}));
-                if (!uploadResponse.ok || !uploadResult.url) {
-                    throw new Error(uploadResult.message || `ImageKit upload failed (${uploadResponse.status}).`);
-                }
-                if (status) status.innerText = `Photo ${photoIndex} uploaded successfully.`;
-                return uploadResult.url;
+               const uploadResponse = await fetch('/api/imagekit-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        file: dataUrl,
+        fileName,
+        folder: '/raj-optical-kota/products',
+      }),
+    });
+    const uploadResult = await uploadResponse.json().catch(() => ({}));
+    if (!uploadResponse.ok || !uploadResult.url) {
+      throw new Error(uploadResult.error || `ImageKit upload failed (${uploadResponse.status}).`);
+    }
+    if (status) status.innerText = `Photo ${photoIndex} uploaded successfully.`;
+    return uploadResult.url;
+ 
             } catch (error) {
                 console.error('ImageKit product photo upload failed:', error);
                 if (status) status.innerText = `Photo ${photoIndex} upload failed.`;
