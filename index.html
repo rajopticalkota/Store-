@@ -1101,8 +1101,7 @@ footer,.store-footer{border-radius:14px}
                 <div class="form-group"><label>Size</label><select id="editFrameSize"><option>Small</option><option>Medium</option><option>Large</option></select></div>
             </div>
             <div class="form-group"><label>Frame Type</label><select id="editFrameType"><option>Full Frame</option><option>Half Frame</option><option>Rimless</option><option>Unisex Frame</option><option>Supra Frame</option></select></div>
-            <div class="form-group"><label>Current Photos</label><div id="editFrameCurrentPhotos"></div></div>
-            <div class="form-group"><label>Replace product photos (up to 5; leave empty to keep current photos)</label><input id="editFramePhotos" type="file" accept="image/*" multiple></div>
+            <div class="form-group"><label>Product Photos (up to 5) — har photo alag se badlein</label><div id="editFrameCurrentPhotos"></div></div>
             <div class="form-group"><label>Replace product video (optional; leave empty to keep current video)</label><input id="editFrameVideo" type="file" accept="video/*"></div>
             <button id="saveFrameEditBtn" class="btn-success" style="width:100%;padding:12px;" onclick="saveFrameEdit()">Save & Publish Changes</button>
         </div>
@@ -1203,7 +1202,7 @@ footer,.store-footer{border-radius:14px}
                     <div class="form-group"><label>Offer Price (₹) *</label><input type="number" id="lPrice" min="0" step="1" placeholder="e.g. 699"></div>
                     <div class="form-group"><label>MRP (₹ - Optional)</label><input type="number" id="lMrp" min="0" step="1" placeholder="e.g. 1399"></div>
                 </div>
-                <div class="form-group"><label>Lens Photo (Optional)</label><input type="file" id="lImg" accept="image/*"></div>
+                <div class="form-group"><label>Lens Photos (maximum 5; each photo can be changed separately)</label><div id="lCurrentPhotos" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px;"></div><input type="file" id="lImg" accept="image/*" multiple></div>
                 <button id="saveLensBtn" class="btn-primary" style="width:100%; padding:10px;" onclick="addLens()">+ Add Lens Option</button><button id="cancelLensEditBtn" class="btn-outline" style="display:none;width:100%;margin-top:6px;" onclick="cancelLensEdit()">Cancel Edit</button>
                 <hr style="margin:15px 0;"><div id="adminLensesList"></div>
             </div>
@@ -3876,6 +3875,16 @@ async function renderCustomerOrders() {
             const list = document.getElementById('adminFramesList');
             list.innerHTML = (storeData.frames || []).map((f, index) => `<div class="list-item"><div style="min-width:0;flex:1"><strong>${escapeOfferText(f.model || 'Unnamed frame')}</strong><br><small>${escapeOfferText(f.color || '')} · ${escapeOfferText(f.cat || 'Men')} · ${escapeOfferText(f.type || 'Full Frame')} · ${escapeOfferText(f.size || 'Medium')}</small><br><b>₹${Number(f.price || 0).toLocaleString('en-IN')}</b>${f.mrp ? ` <small>MRP ₹${Number(f.mrp).toLocaleString('en-IN')}</small>` : ''}<br><small>${(f.photos || []).length} photos · ${f.video ? 'Video added' : 'No video'}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-outline" onclick="editFrameAt(${index})">✏️ Edit</button><button class="btn-danger" onclick="deleteFrameAt(${index})">Delete</button></div></div>`).join('') || '<p>No frames added yet.</p>';
         }
+        function renderFramePhotoEditor(photos) {
+            const host = document.getElementById('editFrameCurrentPhotos');
+            host.innerHTML = Array.from({length:5}, (_,i) => {
+                const src = photos[i] || '';
+                return `<div style="display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #ddd;border-radius:9px;margin:5px 0;">
+                    <div style="width:62px;height:62px;flex:0 0 62px;background:#f8fafc;border-radius:7px;display:grid;place-items:center;overflow:hidden;">${src ? `<img src="${escapeOfferText(src)}" alt="Photo ${i+1}" style="width:100%;height:100%;object-fit:contain;">` : `<span style="font-size:11px;color:#64748b;">No photo</span>`}</div>
+                    <div style="flex:1;min-width:0"><b>Photo ${i+1}</b><input type="file" id="editFramePhotoSlot${i}" accept="image/*" style="display:block;width:100%;font-size:11px;margin-top:5px;">${src ? `<label style="font-size:11px;"><input type="checkbox" id="editFramePhotoRemove${i}"> Remove this photo</label>` : ''}</div>
+                </div>`;
+            }).join('');
+        }
         let editingFrameId = null;
         function editFrameAt(index) {
             const frame = (storeData.frames || [])[index];
@@ -3888,9 +3897,8 @@ async function renderCustomerOrders() {
             document.getElementById('editFrameCat').value = frame.cat || 'Men';
             document.getElementById('editFrameSize').value = frame.size || 'Medium';
             document.getElementById('editFrameType').value = frame.type || 'Full Frame';
-            document.getElementById('editFramePhotos').value = '';
             document.getElementById('editFrameVideo').value = '';
-            document.getElementById('editFrameCurrentPhotos').innerHTML = (frame.photos || []).map((p,i)=>`<img src="${p}" alt="Current photo ${i+1}" style="width:58px;height:58px;object-fit:contain;border:1px solid #ddd;border-radius:6px;margin:3px;">`).join('') || 'No photos';
+            renderFramePhotoEditor(frame.photos || []);
             openModal('editFrameModal');
         }
         async function saveFrameEdit() {
@@ -3906,14 +3914,22 @@ async function renderCustomerOrders() {
             const btn = document.getElementById('saveFrameEditBtn');
             btn.disabled = true; btn.textContent = 'Saving…';
             try {
-                const files = Array.from(document.getElementById('editFramePhotos').files || []);
-                let photos = [...(frame.photos || [])];
-                if (files.length) photos = (await Promise.all(files.slice(0,5).map((file, photoIndex) => uploadProductPhotoToStorage(file, frame.id, photoIndex + 1)))).filter(Boolean);
+                const oldPhotos = [...(frame.photos || [])];
+                const photos = [];
+                for (let photoIndex = 0; photoIndex < 5; photoIndex++) {
+                    const fileInput = document.getElementById(`editFramePhotoSlot${photoIndex}`);
+                    const removeInput = document.getElementById(`editFramePhotoRemove${photoIndex}`);
+                    const oldPhoto = oldPhotos[photoIndex] || '';
+                    if (removeInput && removeInput.checked) continue;
+                    if (fileInput && fileInput.files && fileInput.files[0]) photos[photoIndex] = await uploadProductPhotoToStorage(fileInput.files[0], frame.id, photoIndex + 1);
+                    else if (oldPhoto) photos[photoIndex] = oldPhoto;
+                }
+                const cleanPhotos = photos.filter(Boolean);
                 const videoFile = document.getElementById('editFrameVideo').files[0];
                 let video = frame.video || '', videoPath = frame.videoPath || '';
                 if (videoFile) { const uploaded = await uploadProductVideoToStorage(videoFile, frame.id); video = uploaded.url; videoPath = uploaded.path; }
                 Object.assign(frame, {model,color,price,mrp,cat:document.getElementById('editFrameCat').value,
-                    size:document.getElementById('editFrameSize').value,type:document.getElementById('editFrameType').value,photos,video,videoPath});
+                    size:document.getElementById('editFrameSize').value,type:document.getElementById('editFrameType').value,photos:cleanPhotos,video,videoPath});
                 if (await saveCatalogData('frames')) {
                     renderAdminFrames(); renderProducts(); closeModal('editFrameModal'); editingFrameId = null;
                     alert('Product updated and published. Connected customer apps will receive the update automatically.');
@@ -3943,9 +3959,24 @@ async function renderCustomerOrders() {
             editingLensId = null;
             ['lName','lIndex','lFeature','lBenefits','lPrice','lMrp','lImg'].forEach(id => { const el=document.getElementById(id); if(el.type==='file') el.value=''; else el.value=''; });
             document.getElementById('saveLensBtn').innerText = '+ Add Lens Option';
+            renderLensPhotoEditor([]);
+            document.getElementById('lImg').disabled = false;
             document.getElementById('cancelLensEditBtn').style.display = 'none';
         }
 
+        function renderLensPhotoEditor(photos) {
+            const host = document.getElementById('lCurrentPhotos');
+            if (!host) return;
+            host.innerHTML = Array.from({length:5}, (_,i) => {
+                const src = photos[i] || '';
+                return `<div style="border:1px solid #ddd;border-radius:8px;padding:6px;min-width:0;">
+                    <div style="height:65px;background:#f8fafc;display:grid;place-items:center;overflow:hidden;border-radius:5px;">${src ? `<img src="${escapeOfferText(src)}" style="width:100%;height:100%;object-fit:contain;" alt="Lens photo ${i+1}">` : '<small style="color:#64748b;">No photo</small>'}</div>
+                    <b style="font-size:12px;">Photo ${i+1}</b>
+                    <input type="file" id="lensPhotoSlot${i}" accept="image/*" style="width:100%;font-size:10px;">
+                    ${src ? `<label style="font-size:10px;"><input type="checkbox" id="lensPhotoRemove${i}"> Remove</label>` : ''}
+                </div>`;
+            }).join('');
+        }
         function editLens(id) {
             const lens = (storeData.lenses || []).find((l, i) => String(l.id) === String(id) || id === `__index_${i}`);
             if (!lens) return alert('Lens not found.');
@@ -3961,6 +3992,8 @@ async function renderCustomerOrders() {
             document.getElementById('lPrice').value = lens.price ?? '';
             document.getElementById('lMrp').value = lens.mrp ?? '';
             document.getElementById('lImg').value = '';
+            renderLensPhotoEditor(lens.photos || (lens.img ? [lens.img] : []));
+            document.getElementById('lImg').disabled = true;
             document.getElementById('saveLensBtn').innerText = 'Save Lens Changes';
             document.getElementById('cancelLensEditBtn').style.display = 'block';
             document.getElementById('tabLenses').scrollIntoView({behavior:'smooth',block:'start'});
@@ -3986,19 +4019,30 @@ async function renderCustomerOrders() {
             const mrp = mrpText === '' ? null : Number(mrpText);
             if (mrp !== null && (!Number.isFinite(mrp) || mrp <= price)) return alert('MRP must be greater than the Offer Price to show a discount.');
             if ((!index && vision !== 'Zero Power') || !feature || priceText === '' || !Number.isFinite(price) || price < 0) return alert('Please enter lens features and a valid price. A lens index is also required for prescription lenses.');
-            const file = document.getElementById('lImg').files[0];
-            const img = file ? await compressImage(file) : '';
+            const files = Array.from(document.getElementById('lImg').files || []);
+            const uploadedExtraPhotos = files.length ? await Promise.all(files.slice(0,5).map(file => compressImage(file))) : [];
+            const img = uploadedExtraPhotos[0] || '';
             if (!storeData.lenses) storeData.lenses = [];
             if (editingLensId !== null) {
                 const lens = storeData.lenses.find(l => String(l.id) === String(editingLensId));
                 if (!lens) return alert('Lens not found. Please refresh and try again.');
                 const previous = { ...lens };
-                Object.assign(lens, { brand, vision, name, index, feature, benefits, price, mrp, img: img || lens.img || '' });
+                const oldLensPhotos = [...(lens.photos || (lens.img ? [lens.img] : []))];
+                const nextLensPhotos = [];
+                for (let photoIndex=0; photoIndex<5; photoIndex++) {
+                    const input=document.getElementById(`lensPhotoSlot${photoIndex}`);
+                    const remove=document.getElementById(`lensPhotoRemove${photoIndex}`);
+                    if (remove && remove.checked) continue;
+                    if (input && input.files && input.files[0]) nextLensPhotos[photoIndex]=await compressImage(input.files[0]);
+                    else if (oldLensPhotos[photoIndex]) nextLensPhotos[photoIndex]=oldLensPhotos[photoIndex];
+                }
+                const cleanLensPhotos=nextLensPhotos.filter(Boolean);
+                Object.assign(lens, { brand, vision, name, index, feature, benefits, price, mrp, photos:cleanLensPhotos, img:cleanLensPhotos[0] || '' });
                 if (!(await saveCatalogData("lenses"))) { Object.assign(lens, previous); return renderAdminLenses(); }
                 cancelLensEdit();
                 alert('Lens details and price updated successfully.');
             } else {
-                const lens = { id: Date.now(), brand, name, vision, index: index || '1.56', feature, benefits, price, mrp, img };
+                const lens = { id: Date.now(), brand, name, vision, index: index || '1.56', feature, benefits, price, mrp, img, photos:uploadedExtraPhotos.filter(Boolean) };
                 storeData.lenses.push(lens);
                 if (!(await saveCatalogData("lenses"))) { storeData.lenses = storeData.lenses.filter(l => String(l.id) !== String(lens.id)); return renderAdminLenses(); }
                 cancelLensEdit();
