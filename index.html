@@ -2587,7 +2587,9 @@ footer,.store-footer{border-radius:14px}
             return `<div class="product-colour-options"><div class="product-colour-heading">🎨 अपनी पसंद का रंग चुनें <span>${unique.length} रंग उपलब्ध</span><span class="current-colour">✓ चुना गया: ${String(f.color || 'Original').replace(/[&<>"']/g, '')}</span></div><div class="product-colour-swatches">${unique.map(v => {
                 const active = String(v.id) === String(f.id);
                 const label = String(v.color || 'Original').replace(/[&<>"']/g, '');
-                const id = String(v.id).replace(/[^0-9]/g,'');
+                // Preserve the complete product ID. IDs include letters and hyphens;
+                // stripping non-digits made customer colour taps select the wrong/no variant.
+                const id = JSON.stringify(String(v.id));
                 return `<button type="button" class="product-colour-swatch ${active ? 'active' : ''}" aria-label="${label} रंग चुनें" title="${label} रंग चुनें" aria-pressed="${active}" onclick="selectProductColour(${id})"><span class="colour-dot" style="--swatch:${colourSwatchValue(label)}"></span><span>${label}</span>${active ? '<b>✓</b>' : ''}</button>`;
             }).join('')}</div></div>`;
         }
