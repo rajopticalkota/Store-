@@ -2552,24 +2552,54 @@ footer,.store-footer{border-radius:14px}
             return percent > 0 ? `<span class="discount-badge">${percent}% OFF</span>` : '';
         }
 
-        // Product colour variants share the same model name; each variant keeps its own photo, price and order ID.
+        // One compatibility layer for old and new product records.
+        // Older uploads used different field names; current uploads use photos[] and colour variants as separate records.
         const productColourSelection = new Map();
+        function productFieldText(product, names, fallback='') {
+            for (const name of names) {
+                const value = product && product[name];
+                if (value !== undefined && value !== null && String(value).trim() !== '') return String(value).trim();
+            }
+            return fallback;
+        }
+        function getProductPhotoUrls(product) {
+            if (!product || typeof product !== 'object') return [];
+            const urls = [];
+            const add = value => {
+                if (!value) return;
+                if (typeof value === 'string') { const v=value.trim(); if (v && /^(https?:|data:image\/|blob:)/i.test(v)) urls.push(v); return; }
+                if (Array.isArray(value)) { value.forEach(add); return; }
+                if (typeof value === 'object') {
+                    for (const key of ['url','src','image','photo','downloadURL','downloadUrl']) if (value[key]) { add(value[key]); return; }
+                }
+            };
+            for (const key of ['photos','images','imageUrls','photoUrls','gallery','pictures']) add(product[key]);
+            for (const key of ['image','photo','img','imageUrl','imageURL','photoUrl','photoURL','mainImage','thumbnail','frontImage']) add(product[key]);
+            for (let i=1;i<=10;i++) { add(product[`photo${i}`]); add(product[`image${i}`]); add(product[`img${i}`]); }
+            return [...new Set(urls)];
+        }
         function productColourKey(f) {
-            // Contact lenses and solutions are independent SKUs: never merge them by shared model/title.
-            const cat = String(f.cat || '').trim().toLowerCase();
+            const cat = productFieldText(f, ['cat','category','productCategory']).toLowerCase().replace(/\s+/g,' ').trim();
             if (cat === 'contact lenses - clear' || cat === 'lens solution' || f.productKind === 'contact-care') return `sku:${String(f.id)}`;
-            // Frame colour variants share a model, size and frame type.
-            return JSON.stringify([String(f.model || '').trim().toLowerCase().replace(/\s+/g,' '), cat, String(f.type || 'Full Frame'), String(f.size || 'Medium')]);
+            const model = productFieldText(f, ['model','title','name','productName']).toLowerCase().replace(/\s+/g,' ').trim();
+            const type = productFieldText(f, ['type','frameType','frame_type'], 'Full Frame').toLowerCase().replace(/\s+/g,' ').trim();
+            const size = productFieldText(f, ['size','frameSize','frame_size'], 'Medium').toLowerCase().replace(/\s+/g,' ').trim();
+            return JSON.stringify([model, cat, type, size]);
         }
         function productColourVariants(f) {
-            const key = productColourKey(f);
-            return (storeData.frames || []).filter(x => productColourKey(x) === key);
+            const frames = Array.isArray(storeData.frames) ? storeData.frames : [];
+            return frames.filter(x => x && productColourKey(x) === productColourKey(f));
         }
         function selectProductColour(id) {
-            const f = (storeData.frames || []).find(x => String(x.id) === String(id));
+            const frames = Array.isArray(storeData.frames) ? storeData.frames : [];
+            const f = frames.find(x => x && String(x.id) === String(id));
             if (!f) return;
             productColourSelection.set(productColourKey(f), String(f.id));
             renderProducts();
+        }
+        window.selectProductColour = selectProductColour;
+        function escapeProductHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
         }
         function colourSwatchValue(name) {
             const n = String(name || '').toLowerCase();
@@ -2583,14 +2613,12 @@ footer,.store-footer{border-radius:14px}
             const variants = productColourVariants(f);
             if (!variants.length) return '';
             const seen = new Set();
-            const unique = variants.filter(v => { const c=String(v.color || 'Original').trim().toLowerCase(); if(seen.has(c)) return false; seen.add(c); return true; });
-            return `<div class="product-colour-options"><div class="product-colour-heading">🎨 अपनी पसंद का रंग चुनें <span>${unique.length} रंग उपलब्ध</span><span class="current-colour">✓ चुना गया: ${String(f.color || 'Original').replace(/[&<>"']/g, '')}</span></div><div class="product-colour-swatches">${unique.map(v => {
+            const unique = variants.filter(v => { const c=productFieldText(v, ['color','colour','frameColor','frameColour','selectedColor'], 'Original').toLowerCase(); if(seen.has(c)) return false; seen.add(c); return true; });
+            return `<div class="product-colour-options"><div class="product-colour-heading">🎨 अपनी पसंद का रंग चुनें <span>${unique.length} रंग उपलब्ध</span><span class="current-colour">✓ चुना गया: ${escapeProductHtml(productFieldText(f, ['color','colour','frameColor','frameColour','selectedColor'], 'Original'))}</span></div><div class="product-colour-swatches">${unique.map(v => {
                 const active = String(v.id) === String(f.id);
-                const label = String(v.color || 'Original').replace(/[&<>"']/g, '');
-                // Preserve the complete product ID. IDs include letters and hyphens;
-                // stripping non-digits made customer colour taps select the wrong/no variant.
-                const id = JSON.stringify(String(v.id));
-                return `<button type="button" class="product-colour-swatch ${active ? 'active' : ''}" aria-label="${label} रंग चुनें" title="${label} रंग चुनें" aria-pressed="${active}" onclick="selectProductColour(${id})"><span class="colour-dot" style="--swatch:${colourSwatchValue(label)}"></span><span>${label}</span>${active ? '<b>✓</b>' : ''}</button>`;
+                const label = escapeProductHtml(productFieldText(v, ['color','colour','frameColor','frameColour','selectedColor'], 'Original'));
+                const id = escapeProductHtml(v.id);
+                return `<button type="button" class="product-colour-swatch ${active ? 'active' : ''}" data-colour-product-id="${id}" aria-label="${label} रंग चुनें" title="${label} रंग चुनें" aria-pressed="${active}"><span class="colour-dot" style="--swatch:${colourSwatchValue(label)}"></span><span>${label}</span>${active ? '<b>✓</b>' : ''}</button>`;
             }).join('')}</div></div>`;
         }
         function setShopCategory(kind, value) {
@@ -2645,12 +2673,12 @@ footer,.store-footer{border-radius:14px}
             filtered.forEach(f => { const key=productColourKey(f); if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(f); });
             const visible = Array.from(groups.entries()).map(([key, variants]) => variants.find(v => String(v.id) === productColourSelection.get(key)) || variants[0]);
             grid.innerHTML = visible.map(f => {
-                const photos = f.photos || [];
+                const photos = getProductPhotoUrls(f);
                 const isCareProduct = ['contact lenses - clear','lens solution'].includes(String(f.cat || '').trim().toLowerCase());
                 let isWished = false; try { isWished = JSON.parse(localStorage.getItem('rok_wishlist_v1') || '[]').map(String).includes(String(f.id)); } catch(e) {}
                 // Frames, contact lenses and lens solutions all show selectable photo thumbnails.
                 let thumbs = photos.map((p, idx) => `<img src="${p}" loading="lazy" class="${idx === 0 ? 'active' : ''}" alt="Product view ${idx+1}" data-product-gallery-id="${String(f.id)}" data-gallery-index="${idx}" role="button" tabindex="0">`).join('');
-                if (f.video) thumbs += `<span role="button" tabindex="0" aria-label="Play product video" data-product-gallery-id="${String(f.id)}" data-gallery-index="${(f.photos||[]).length}">▶ Video</span>`;
+                if (f.video || f.videoUrl || f.videoURL || f.productVideo) thumbs += `<span role="button" tabindex="0" aria-label="Play product video" data-product-gallery-id="${String(f.id)}" data-gallery-index="${photos.length}">▶ Video</span>`;
                 const mrpHtml = f.mrp && Number(f.mrp) > Number(f.price) ? `<span class="mrp-strike">₹${Number(f.mrp).toLocaleString('en-IN')}</span>${getDiscountBadge(f.price, f.mrp)}` : '';
                 return `
                     <div class="card">
@@ -2661,7 +2689,7 @@ footer,.store-footer{border-radius:14px}
                                 <span class="badge">${f.cat} • ${f.type || 'Full Frame'}</span>
                                 <h3>${f.model}</h3>
                                 <div class="price">₹${f.price} ${mrpHtml}</div>
-                                ${isCareProduct ? `<div class="meta">${f.cat === 'Lens Solution' ? '🧴' : '💧'} <b>${f.cat === 'Lens Solution' ? 'Pack size:' : 'Colour:'}</b> ${f.cat === 'Lens Solution' ? (f.packSize || '—') : (f.color || '—')}</div>` : `<div class="meta">🎨 <b>Color:</b> ${f.color} | 📏 <b>Size:</b> ${f.size || 'Medium'}</div>${productColourButtons(f)}`}
+                                ${isCareProduct ? `<div class="meta">${f.cat === 'Lens Solution' ? '🧴' : '💧'} <b>${f.cat === 'Lens Solution' ? 'Pack size:' : 'Colour:'}</b> ${f.cat === 'Lens Solution' ? (f.packSize || '—') : (f.color || '—')}</div>` : `<div class="meta">🎨 <b>Color:</b> ${escapeProductHtml(productFieldText(f, ['color','colour','frameColor','frameColour','selectedColor'], 'Original'))} | 📏 <b>Size:</b> ${escapeProductHtml(productFieldText(f, ['size','frameSize','frame_size'], 'Medium'))}</div>${productColourButtons(f)}`}
                                 ${productReviewMarkup('frame', f.id)}
                             </div>
                         </div>
@@ -2687,8 +2715,10 @@ footer,.store-footer{border-radius:14px}
         // Full-screen product gallery: photos and original-quality product video in one swipeable viewer.
         let productGalleryFrame = null, productGalleryIndex = 0, productGalleryZoom = 1, productGalleryTouchX = 0;
         function getProductGalleryItems(frame) {
-            const items = (Array.isArray(frame.photos) ? frame.photos : []).filter(src => typeof src === 'string' && src.trim()).map(src => ({type:'image',src}));
-            if (frame.video) items.push({type:'video',src:frame.video});
+            if (!frame) return [];
+            const items = getProductPhotoUrls(frame).map(src => ({type:'image',src}));
+            const video = productFieldText(frame, ['video','videoUrl','videoURL','productVideo']);
+            if (video) items.push({type:'video',src:video});
             return items;
         }
         function ensureProductPhotoViewer() {
@@ -2710,14 +2740,24 @@ footer,.store-footer{border-radius:14px}
             return viewer;
         }
         function openProductGallery(frameId, index=0) {
-            // Resolve products from the complete store data, not only the frame array.
-            // Some deployments keep contact lenses and solutions in their own arrays.
             const pools = Object.values(storeData || {}).filter(Array.isArray);
-            let frame = pools.flat().find(f => f && String(f.id) === String(frameId));
-            if (!frame) frame = (storeData.frames || []).find(f => String(f.id) === String(frameId));
-            const items = frame ? getProductGalleryItems(frame) : [];
-            if (!frame || !items.length) {
-                console.warn('Product gallery: no photos found for product', frameId);
+            let frame = null, items = [];
+            const candidates = [
+                ...(Array.isArray(storeData.frames) ? storeData.frames : []),
+                ...pools.flat()
+            ];
+            const seen = new Set();
+            for (const candidate of candidates) {
+                if (!candidate || String(candidate.id) !== String(frameId)) continue;
+                const identity = candidate;
+                if (seen.has(identity)) continue;
+                seen.add(identity);
+                const candidateItems = getProductGalleryItems(candidate);
+                if (candidateItems.length) { frame = candidate; items = candidateItems; break; }
+                if (!frame) frame = candidate;
+            }
+            if (!items.length) {
+                console.warn('Product gallery: no compatible photo fields found for product', frameId, frame);
                 return;
             }
             productGalleryFrame = frame;
@@ -2729,6 +2769,13 @@ footer,.store-footer{border-radius:14px}
             document.body.style.overflow = 'hidden';
             renderProductGallery();
         }
+        // Mobile-safe delegated colour selection: works for dynamically rendered old/new cards.
+        document.addEventListener('click', function(e) {
+            const swatch = e.target && e.target.closest ? e.target.closest('.product-colour-swatch[data-colour-product-id]') : null;
+            if (!swatch) return;
+            e.preventDefault(); e.stopPropagation();
+            selectProductColour(swatch.getAttribute('data-colour-product-id'));
+        }, true);
         // Make gallery activation reliable on mobile browsers and delegated/dynamic product cards.
         document.addEventListener('click', function(e) {
             const trigger = e.target && e.target.closest ? e.target.closest('[data-product-gallery-id]') : null;
@@ -4792,153 +4839,6 @@ async function renderCustomerOrders() {
   } else {
     initOwnerShortcut();
   }
-})();
-</script>
- <script id="smart-color-switch">
-(function () {
-  const COLOR_ALIASES = {
-    brawn: 'brown',
-    gray: 'grey',
-    golden: 'gold',
-    blk: 'black',
-    slvr: 'silver',
-    meroon: 'maroon',
-    burgandy: 'burgundy',
-    navyblue: 'navy blue',
-    goldblack: 'gold black'
-  };
-
-  function normalizeColor(str) {
-    const cleaned = String(str || '')
-      .replace(/[✓✔]/g, '')
-      .toLowerCase()
-      .replace(/[_&,/|-]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (COLOR_ALIASES[cleaned]) return COLOR_ALIASES[cleaned];
-
-    return cleaned
-      .split(' ')
-      .map((word) => COLOR_ALIASES[word] || word)
-      .join(' ');
-  }
-
-  function colorsMatch(a, b) {
-    const x = normalizeColor(a);
-    const y = normalizeColor(b);
-    if (!x || !y) return false;
-    return x === y || x.includes(y) || y.includes(x);
-  }
-
-  function getAllProductsList() {
-    const source = window.allProducts || window.products || window.storeFrames || [];
-    return Array.isArray(source) ? source : Object.values(source);
-  }
-
-  function extractImages(item) {
-    if (!item) return [];
-    if (typeof item === 'string') return [item];
-    if (Array.isArray(item)) return item.filter(Boolean);
-    if (Array.isArray(item.images)) return item.images.filter(Boolean);
-    if (item.image) return [item.image];
-    if (item.photo) return [item.photo];
-    if (item.url) return [item.url];
-    return [];
-  }
-
-  document.addEventListener('click', function (e) {
-    const btn = e.target.closest('button, [data-color], .color-btn, .variant-btn');
-    if (!btn) return;
-
-    const rawText = (btn.dataset.color || btn.textContent || '').replace(/[✓✔]/g, '').trim();
-    if (!rawText || rawText.length > 35) return;
-
-    const looksLikeColor =
-      btn.hasAttribute('data-color') ||
-      btn.classList.contains('color-btn') ||
-      btn.classList.contains('variant-btn') ||
-      /(black|white|grey|gray|silver|gold|golden|brown|brawn|blue|navy|red|maroon|meroon|burgundy|burgandy|green|gunmetal|pink|purple|transparent|clear)/i.test(rawText);
-
-    if (!looksLikeColor) return;
-
-    const chosenColor = normalizeColor(rawText);
-    const card = btn.closest('.product-card, [data-product-id], article, .card');
-    const currentId = btn.dataset.productId || (card && card.dataset.productId) || '';
-    const allProducts = getAllProductsList();
-
-    const currentProduct = allProducts.find(
-      (p) => String(p.id || p.key || '') === String(currentId)
-    );
-
-    let matchedImages = [];
-    let targetProduct = null;
-
-    if (currentProduct) {
-      const rawVariants =
-        currentProduct.variants ||
-        currentProduct.colors ||
-        currentProduct.colourVariants ||
-        [];
-      const variantList = Array.isArray(rawVariants)
-        ? rawVariants
-        : Object.entries(rawVariants).map(([name, val]) =>
-            typeof val === 'object' ? Object.assign({ name }, val) : { name, image: val }
-          );
-
-      const foundVariant = variantList.find((v) =>
-        colorsMatch(typeof v === 'string' ? v : v.name || v.color || v.colour, chosenColor)
-      );
-
-      if (foundVariant && typeof foundVariant === 'object') {
-        matchedImages = extractImages(foundVariant);
-        if (foundVariant.productId || foundVariant.link) {
-          targetProduct = allProducts.find(
-            (p) => String(p.id || p.key) === String(foundVariant.productId || foundVariant.link)
-          );
-        }
-      }
-
-      if (!matchedImages.length && currentProduct.imagesByColor) {
-        const mapEntry = Object.entries(currentProduct.imagesByColor).find(([k]) =>
-          colorsMatch(k, chosenColor)
-        );
-        if (mapEntry) matchedImages = extractImages(mapEntry[1]);
-      }
-    }
-
-    if (!targetProduct) {
-      const baseModel = normalizeColor((currentProduct && (currentProduct.model || currentProduct.brand)) || '');
-      targetProduct = allProducts.find((p) => {
-        if (String(p.id || p.key || '') === String(currentId)) return false;
-        const pColor = p.color || p.colour || p.selectedColor || '';
-        const colorOk = colorsMatch(pColor, chosenColor) || colorsMatch(p.title, chosenColor);
-        if (!colorOk) return false;
-        if (!baseModel) return true;
-        return normalizeColor(p.title || p.model || '').includes(baseModel);
-      });
-    }
-
-    if (targetProduct && !matchedImages.length) {
-      matchedImages = extractImages(targetProduct);
-    }
-
-    if (card) {
-      const mainImg = card.querySelector('.main-product-img, img');
-      if (mainImg && matchedImages.length) {
-        mainImg.src = matchedImages[0];
-      }
-      if (targetProduct) {
-        card.dataset.productId = targetProduct.id || targetProduct.key || currentId;
-        const titleEl = card.querySelector('.product-title, h3, h4');
-        if (titleEl && targetProduct.title) titleEl.textContent = targetProduct.title;
-      }
-    }
-
-    if (typeof window.filterByColor === 'function') {
-      window.filterByColor(chosenColor);
-    }
-  });
 })();
 </script>
 </body>
