@@ -4792,6 +4792,153 @@ async function renderCustomerOrders() {
   }
 })();
 </script>
+ <script id="smart-color-switch">
+(function () {
+  const COLOR_ALIASES = {
+    brawn: 'brown',
+    gray: 'grey',
+    golden: 'gold',
+    blk: 'black',
+    slvr: 'silver',
+    meroon: 'maroon',
+    burgandy: 'burgundy',
+    navyblue: 'navy blue',
+    goldblack: 'gold black'
+  };
+
+  function normalizeColor(str) {
+    const cleaned = String(str || '')
+      .replace(/[✓✔]/g, '')
+      .toLowerCase()
+      .replace(/[_&,/|-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (COLOR_ALIASES[cleaned]) return COLOR_ALIASES[cleaned];
+
+    return cleaned
+      .split(' ')
+      .map((word) => COLOR_ALIASES[word] || word)
+      .join(' ');
+  }
+
+  function colorsMatch(a, b) {
+    const x = normalizeColor(a);
+    const y = normalizeColor(b);
+    if (!x || !y) return false;
+    return x === y || x.includes(y) || y.includes(x);
+  }
+
+  function getAllProductsList() {
+    const source = window.allProducts || window.products || window.storeFrames || [];
+    return Array.isArray(source) ? source : Object.values(source);
+  }
+
+  function extractImages(item) {
+    if (!item) return [];
+    if (typeof item === 'string') return [item];
+    if (Array.isArray(item)) return item.filter(Boolean);
+    if (Array.isArray(item.images)) return item.images.filter(Boolean);
+    if (item.image) return [item.image];
+    if (item.photo) return [item.photo];
+    if (item.url) return [item.url];
+    return [];
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button, [data-color], .color-btn, .variant-btn');
+    if (!btn) return;
+
+    const rawText = (btn.dataset.color || btn.textContent || '').replace(/[✓✔]/g, '').trim();
+    if (!rawText || rawText.length > 35) return;
+
+    const looksLikeColor =
+      btn.hasAttribute('data-color') ||
+      btn.classList.contains('color-btn') ||
+      btn.classList.contains('variant-btn') ||
+      /(black|white|grey|gray|silver|gold|golden|brown|brawn|blue|navy|red|maroon|meroon|burgundy|burgandy|green|gunmetal|pink|purple|transparent|clear)/i.test(rawText);
+
+    if (!looksLikeColor) return;
+
+    const chosenColor = normalizeColor(rawText);
+    const card = btn.closest('.product-card, [data-product-id], article, .card');
+    const currentId = btn.dataset.productId || (card && card.dataset.productId) || '';
+    const allProducts = getAllProductsList();
+
+    const currentProduct = allProducts.find(
+      (p) => String(p.id || p.key || '') === String(currentId)
+    );
+
+    let matchedImages = [];
+    let targetProduct = null;
+
+    if (currentProduct) {
+      const rawVariants =
+        currentProduct.variants ||
+        currentProduct.colors ||
+        currentProduct.colourVariants ||
+        [];
+      const variantList = Array.isArray(rawVariants)
+        ? rawVariants
+        : Object.entries(rawVariants).map(([name, val]) =>
+            typeof val === 'object' ? Object.assign({ name }, val) : { name, image: val }
+          );
+
+      const foundVariant = variantList.find((v) =>
+        colorsMatch(typeof v === 'string' ? v : v.name || v.color || v.colour, chosenColor)
+      );
+
+      if (foundVariant && typeof foundVariant === 'object') {
+        matchedImages = extractImages(foundVariant);
+        if (foundVariant.productId || foundVariant.link) {
+          targetProduct = allProducts.find(
+            (p) => String(p.id || p.key) === String(foundVariant.productId || foundVariant.link)
+          );
+        }
+      }
+
+      if (!matchedImages.length && currentProduct.imagesByColor) {
+        const mapEntry = Object.entries(currentProduct.imagesByColor).find(([k]) =>
+          colorsMatch(k, chosenColor)
+        );
+        if (mapEntry) matchedImages = extractImages(mapEntry[1]);
+      }
+    }
+
+    if (!targetProduct) {
+      const baseModel = normalizeColor((currentProduct && (currentProduct.model || currentProduct.brand)) || '');
+      targetProduct = allProducts.find((p) => {
+        if (String(p.id || p.key || '') === String(currentId)) return false;
+        const pColor = p.color || p.colour || p.selectedColor || '';
+        const colorOk = colorsMatch(pColor, chosenColor) || colorsMatch(p.title, chosenColor);
+        if (!colorOk) return false;
+        if (!baseModel) return true;
+        return normalizeColor(p.title || p.model || '').includes(baseModel);
+      });
+    }
+
+    if (targetProduct && !matchedImages.length) {
+      matchedImages = extractImages(targetProduct);
+    }
+
+    if (card) {
+      const mainImg = card.querySelector('.main-product-img, img');
+      if (mainImg && matchedImages.length) {
+        mainImg.src = matchedImages[0];
+      }
+      if (targetProduct) {
+        card.dataset.productId = targetProduct.id || targetProduct.key || currentId;
+        const titleEl = card.querySelector('.product-title, h3, h4');
+        if (titleEl && targetProduct.title) titleEl.textContent = targetProduct.title;
+      }
+    }
+
+    if (typeof window.filterByColor === 'function') {
+      window.filterByColor(chosenColor);
+    }
+  });
+})();
+</script>
 </body>
 </html>
 
