@@ -1,14 +1,37 @@
 
-module.exports = async (req, res) => {
-  res.setHeader("Content-Type", "application/json");
-  res.setHeader("Cache-Control", "no-store, max-age=0");
+const ALLOWED_ORIGINS = new Set([
+  "https://rajoptical-kota.netlify.app",
+  "https://optical-kota.netlify.app"
+]);
+
+module.exports = async function handler(req, res) {
+  const origin = req.headers.origin || "";
+
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Cache-Control", "no-store");
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
 
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "POST, OPTIONS");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const privateKey = (process.env.IMAGEKIT_PRIVATE_KEY || "").trim();
+  if (!ALLOWED_ORIGINS.has(origin)) {
+    return res.status(403).json({ error: "Origin not allowed" });
+  }
+
+  const privateKey = String(
+    process.env.IMAGEKIT_PRIVATE_KEY || ""
+  ).trim();
 
   if (!privateKey) {
     return res.status(500).json({
@@ -23,18 +46,26 @@ module.exports = async (req, res) => {
 
     const { file, fileName, folder } = body;
 
-    if (!file || !fileName) {
+    if (typeof file !== "string" || !file.startsWith("data:image/")) {
       return res.status(400).json({
-        error: "Missing file or fileName"
+        error: "Valid image file required"
+      });
+    }
+
+    if (!fileName || typeof fileName !== "string") {
+      return res.status(400).json({
+        error: "Missing fileName"
       });
     }
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("fileName", String(fileName));
+    formData.append("fileName", fileName);
     formData.append(
       "folder",
-      folder || "/raj-optical-kota/products"
+      typeof folder === "string" && folder.startsWith("/")
+        ? folder
+        : "/raj-optical-kota/products"
     );
     formData.append("useUniqueFileName", "true");
 
@@ -42,7 +73,7 @@ module.exports = async (req, res) => {
       .from(`${privateKey}:`)
       .toString("base64");
 
-    const uploadRes = await fetch(
+    const response = await fetch(
       "https://upload.imagekit.io/api/v1/files/upload",
       {
         method: "POST",
@@ -53,20 +84,31 @@ module.exports = async (req, res) => {
       }
     );
 
-    const data = await uploadRes.json().catch(() => ({}));
+    const responseText = await response.text();
+    let data = {};
 
-    if (!uploadRes.ok || !data.url) {
-      return res.status(uploadRes.status || 500).json({
+    try {
+      data = responseText ? JSON.parse(responseText) : {};
+    } catch {
+      data = {};
+    }
+
+    if (!response.ok || !data.url) {
+      return res.status(response.status || 502).json({
         error: data.message || data.help ||
-          `ImageKit rejected upload (${uploadRes.status})`
+          `ImageKit upload failed (${response.status})`
       });
     }
 
-    return res.status(200).json({ url: data.url });
+    return res.status(200).json({
+      url: data.url
+    });
 
-  } catch (err) {
+  } catch (error) {
+    console.error("ImageKit upload error:", error);
+
     return res.status(500).json({
-      error: err.message || "Server upload failed"
+      error: error.message || "Server upload failed"
     });
   }
 };
