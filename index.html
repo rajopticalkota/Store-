@@ -1091,17 +1091,19 @@ footer,.store-footer{border-radius:14px}
         <div class="modal-content">
             <button class="close-btn" onclick="closeModal('editFrameModal')">✕</button>
             <h2>✏️ Edit Product Listing</h2>
-            <p class="meta" style="margin:8px 0 14px;">Edit every colour and its photos for this model. Each colour can have up to 5 photos.</p>
+            <p class="meta" style="margin:8px 0 14px;">Update product details, replace photos if needed, then publish to all customers.</p>
             <div class="row-2">
                 <div class="form-group"><label>Frame Model / Title *</label><input id="editFrameModel" type="text"></div>
+                <div class="form-group"><label>Frame Colour *</label><input id="editFrameColor" type="text"></div>
+                <div class="form-group"><label>Offer Price (₹) *</label><input id="editFramePrice" type="number" min="0"></div>
+                <div class="form-group"><label>MRP (₹)</label><input id="editFrameMrp" type="number" min="0"></div>
                 <div class="form-group"><label>Category</label><select id="editFrameCat"><option>Men</option><option>Women</option><option>Kids</option><option>Unisex</option><option>Reading Power</option><option>Sunglasses</option><option>Computer Glasses</option><option>Contact Lenses - Clear</option><option>Lens Solution</option></select></div>
                 <div class="form-group"><label>Size</label><select id="editFrameSize"><option>Small</option><option>Medium</option><option>Large</option></select></div>
-                <div class="form-group"><label>Frame Type</label><select id="editFrameType"><option>Full Frame</option><option>Half Frame</option><option>Rimless</option><option>Unisex Frame</option><option>Supra Frame</option></select></div>
             </div>
-            <div id="editFrameColoursHost"></div>
-            <button type="button" class="btn-outline" style="width:100%;margin:8px 0" onclick="addEditFrameColour()">＋ Add Another Colour</button>
+            <div class="form-group"><label>Frame Type</label><select id="editFrameType"><option>Full Frame</option><option>Half Frame</option><option>Rimless</option><option>Unisex Frame</option><option>Supra Frame</option></select></div>
+            <div class="form-group"><label>Product Photos (up to 5) — har photo alag se badlein</label><div id="editFrameCurrentPhotos"></div></div>
             <div class="form-group"><label>Replace product video (optional; leave empty to keep current video)</label><input id="editFrameVideo" type="file" accept="video/*"></div>
-            <button id="saveFrameEditBtn" class="btn-success" style="width:100%;padding:12px;" onclick="saveFrameEdit()">Save & Publish All Changes</button>
+            <button id="saveFrameEditBtn" class="btn-success" style="width:100%;padding:12px;" onclick="saveFrameEdit()">Save & Publish Changes</button>
         </div>
     </div>
 
@@ -3873,121 +3875,67 @@ async function renderCustomerOrders() {
             const list = document.getElementById('adminFramesList');
             list.innerHTML = (storeData.frames || []).map((f, index) => `<div class="list-item"><div style="min-width:0;flex:1"><strong>${escapeOfferText(f.model || 'Unnamed frame')}</strong><br><small>${escapeOfferText(f.color || '')} · ${escapeOfferText(f.cat || 'Men')} · ${escapeOfferText(f.type || 'Full Frame')} · ${escapeOfferText(f.size || 'Medium')}</small><br><b>₹${Number(f.price || 0).toLocaleString('en-IN')}</b>${f.mrp ? ` <small>MRP ₹${Number(f.mrp).toLocaleString('en-IN')}</small>` : ''}<br><small>${(f.photos || []).length} photos · ${f.video ? 'Video added' : 'No video'}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-outline" onclick="editFrameAt(${index})">✏️ Edit</button><button class="btn-danger" onclick="deleteFrameAt(${index})">Delete</button></div></div>`).join('') || '<p>No frames added yet.</p>';
         }
+        function renderFramePhotoEditor(photos) {
+            const host = document.getElementById('editFrameCurrentPhotos');
+            host.innerHTML = Array.from({length:5}, (_,i) => {
+                const src = photos[i] || '';
+                return `<div style="display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #ddd;border-radius:9px;margin:5px 0;">
+                    <div style="width:62px;height:62px;flex:0 0 62px;background:#f8fafc;border-radius:7px;display:grid;place-items:center;overflow:hidden;">${src ? `<img src="${escapeOfferText(src)}" alt="Photo ${i+1}" style="width:100%;height:100%;object-fit:contain;">` : `<span style="font-size:11px;color:#64748b;">No photo</span>`}</div>
+                    <div style="flex:1;min-width:0"><b>Photo ${i+1}</b><input type="file" id="editFramePhotoSlot${i}" accept="image/*" style="display:block;width:100%;font-size:11px;margin-top:5px;">${src ? `<label style="font-size:11px;"><input type="checkbox" id="editFramePhotoRemove${i}"> Remove this photo</label>` : ''}</div>
+                </div>`;
+            }).join('');
+        }
         let editingFrameId = null;
-        let editingFrameIds = [];
-        let editColourRows = [];
-
-        function renderEditColourRows() {
-            const host = document.getElementById('editFrameColoursHost');
-            host.innerHTML = editColourRows.map((item, rowIndex) => `
-                <div class="card edit-colour-row" data-edit-row="${rowIndex}" style="border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:12px 0;background:#f8fafc">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                        <strong>Colour ${rowIndex + 1}</strong>
-                        <button type="button" class="btn-danger" onclick="removeEditFrameColour(${rowIndex})">Remove Colour</button>
-                    </div>
-                    <div class="row-2" style="margin-top:8px">
-                        <div class="form-group"><label>Colour name *</label><input id="editColourName${rowIndex}" type="text" value="${escapeOfferText(item.color || '')}"></div>
-                        <div class="form-group"><label>Offer Price (₹) *</label><input id="editColourPrice${rowIndex}" type="number" min="0" value="${item.price ?? ''}"></div>
-                        <div class="form-group"><label>MRP (₹ - Optional)</label><input id="editColourMrp${rowIndex}" type="number" min="0" value="${item.mrp ?? ''}"></div>
-                    </div>
-                    <div class="form-group"><label>Photos for ${escapeOfferText(item.color || `Colour ${rowIndex+1}`)} (up to 5)</label>
-                    ${Array.from({length:5},(_,photoIndex)=>{
-                        const src=(item.photos||[])[photoIndex]||'';
-                        return `<div style="display:flex;align-items:center;gap:8px;padding:7px;border:1px solid #ddd;border-radius:9px;margin:5px 0;">
-                            <div style="width:58px;height:58px;flex:0 0 58px;background:#fff;border-radius:7px;display:grid;place-items:center;overflow:hidden;">${src?`<img src="${escapeOfferText(src)}" alt="Photo ${photoIndex+1}" style="width:100%;height:100%;object-fit:contain;">`:'<span style="font-size:10px;color:#64748b;">No photo</span>'}</div>
-                            <div style="flex:1;min-width:0"><b>Photo ${photoIndex+1}</b><input type="file" id="editColourPhoto${rowIndex}_${photoIndex}" accept="image/*" style="display:block;width:100%;font-size:11px;margin-top:5px;">${src?`<label style="font-size:11px;"><input type="checkbox" id="editColourRemove${rowIndex}_${photoIndex}"> Remove this photo</label>`:''}</div>
-                        </div>`;
-                    }).join('')}
-                    </div>
-                </div>`).join('');
-        }
-
-        function addEditFrameColour() {
-            editColourRows.push({id:null,color:'',price:'',mrp:'',photos:[],video:'',videoPath:''});
-            renderEditColourRows();
-        }
-        function removeEditFrameColour(rowIndex) {
-            if (editColourRows.length <= 1) return alert('At least one colour must remain.');
-            if (!confirm('Remove this colour from the product?')) return;
-            editColourRows.splice(rowIndex,1);
-            renderEditColourRows();
-        }
         function editFrameAt(index) {
-            const selected = (storeData.frames || [])[index];
-            if (!selected) return alert('Product list changed. Reopen Manage Frames and try again.');
-            editingFrameId = selected.id;
-            const model = String(selected.model || '').trim();
-            // New products are stored as one record per colour. Load all records for this model together.
-            const group = (storeData.frames || []).filter(f => String(f.model || '').trim() === model);
-            const matching = group.length ? group : [selected];
-            editingFrameIds = matching.map(f => f.id);
-            document.getElementById('editFrameModel').value = selected.model || '';
-            document.getElementById('editFrameCat').value = selected.cat || 'Men';
-            document.getElementById('editFrameSize').value = selected.size || 'Medium';
-            document.getElementById('editFrameType').value = selected.type || 'Full Frame';
+            const frame = (storeData.frames || [])[index];
+            if (!frame) return alert('Product list changed. Reopen Manage Frames and try again.');
+            editingFrameId = frame.id;
+            document.getElementById('editFrameModel').value = frame.model || '';
+            document.getElementById('editFrameColor').value = frame.color || '';
+            document.getElementById('editFramePrice').value = frame.price ?? '';
+            document.getElementById('editFrameMrp').value = frame.mrp ?? '';
+            document.getElementById('editFrameCat').value = frame.cat || 'Men';
+            document.getElementById('editFrameSize').value = frame.size || 'Medium';
+            document.getElementById('editFrameType').value = frame.type || 'Full Frame';
             document.getElementById('editFrameVideo').value = '';
-            editColourRows = matching.map(f => ({id:f.id,color:f.color||'',price:f.price??'',mrp:f.mrp??'',photos:[...(f.photos||[])],video:f.video||'',videoPath:f.videoPath||''}));
-            renderEditColourRows();
+            renderFramePhotoEditor(frame.photos || []);
             openModal('editFrameModal');
         }
         async function saveFrameEdit() {
-            const group = (storeData.frames || []).filter(f => editingFrameIds.some(id => String(id) === String(f.id)));
-            if (!group.length) return alert('Product not found. Please reopen Edit.');
+            const frame = (storeData.frames || []).find(f => String(f.id) === String(editingFrameId));
+            if (!frame) return alert('Product not found. Please reopen Edit.');
             const model = document.getElementById('editFrameModel').value.trim();
-            if (!model || !editColourRows.length) return alert('Please enter the model and at least one colour.');
+            const color = document.getElementById('editFrameColor').value.trim();
+            const priceText = document.getElementById('editFramePrice').value;
+            const mrpText = document.getElementById('editFrameMrp').value;
+            const price = Number(priceText), mrp = mrpText.trim() === '' ? null : Number(mrpText);
+            if (!model || !color || priceText.trim() === '' || !Number.isFinite(price) || price < 0 || (mrp !== null && (!Number.isFinite(mrp) || mrp < 0))) return alert('Please enter valid model, colour and prices.');
+            const old = {...frame, photos:[...(frame.photos || [])]};
             const btn = document.getElementById('saveFrameEditBtn');
-            if (btn.disabled) return;
-            const originalFrames = [...storeData.frames];
-            const originalRows = editColourRows.map(r=>({...r,photos:[...(r.photos||[])]}));
-            btn.disabled = true; btn.textContent = 'Saving all colours…';
+            btn.disabled = true; btn.textContent = 'Saving…';
             try {
-                const prepared = [];
-                for (let rowIndex=0; rowIndex<editColourRows.length; rowIndex++) {
-                    const row = editColourRows[rowIndex];
-                    const color = document.getElementById(`editColourName${rowIndex}`).value.trim();
-                    const priceText = document.getElementById(`editColourPrice${rowIndex}`).value;
-                    const mrpText = document.getElementById(`editColourMrp${rowIndex}`).value;
-                    const price = Number(priceText), mrp = mrpText.trim()===''?null:Number(mrpText);
-                    if (!color || priceText.trim()==='' || !Number.isFinite(price) || price<0 || (mrp!==null && (!Number.isFinite(mrp)||mrp<0))) {
-                        throw new Error(`Please check colour ${rowIndex+1}: colour and valid offer price are required.`);
-                    }
-                    const photos=[];
-                    for(let photoIndex=0;photoIndex<5;photoIndex++){
-                        const input=document.getElementById(`editColourPhoto${rowIndex}_${photoIndex}`);
-                        const remove=document.getElementById(`editColourRemove${rowIndex}_${photoIndex}`);
-                        const oldPhoto=(row.photos||[])[photoIndex]||'';
-                        if(remove && remove.checked) continue;
-                        if(input && input.files && input.files[0]) {
-                            photos.push(await uploadProductPhotoToStorage(input.files[0], row.id || `${editingFrameId}-colour-${rowIndex}`, photoIndex+1));
-                        } else if(oldPhoto) photos.push(oldPhoto);
-                    }
-                    if(!photos.length) throw new Error(`${color}: at least one product photo is required.`);
-                    const existing = row.id ? (storeData.frames||[]).find(f=>String(f.id)===String(row.id)) : null;
-                    const record = existing || {id:`${Date.now()}-${rowIndex}-${Math.random().toString(36).slice(2,7)}`};
-                    Object.assign(record,{model,color,price,mrp,cat:document.getElementById('editFrameCat').value,
-                        size:document.getElementById('editFrameSize').value,type:document.getElementById('editFrameType').value,photos});
-                    prepared.push(record);
+                const oldPhotos = [...(frame.photos || [])];
+                const photos = [];
+                for (let photoIndex = 0; photoIndex < 5; photoIndex++) {
+                    const fileInput = document.getElementById(`editFramePhotoSlot${photoIndex}`);
+                    const removeInput = document.getElementById(`editFramePhotoRemove${photoIndex}`);
+                    const oldPhoto = oldPhotos[photoIndex] || '';
+                    if (removeInput && removeInput.checked) continue;
+                    if (fileInput && fileInput.files && fileInput.files[0]) photos[photoIndex] = await uploadProductPhotoToStorage(fileInput.files[0], frame.id, photoIndex + 1);
+                    else if (oldPhoto) photos[photoIndex] = oldPhoto;
                 }
-                const videoFile=document.getElementById('editFrameVideo').files[0];
-                if(videoFile){
-                    const target=prepared[0];
-                    const uploaded=await uploadProductVideoToStorage(videoFile,target.id);
-                    target.video=uploaded.url; target.videoPath=uploaded.path;
-                }
-                // Replace only this model's colour records; leave every other product untouched.
-                const keep=(storeData.frames||[]).filter(f=>!editingFrameIds.some(id=>String(id)===String(f.id)));
-                storeData.frames=[...prepared,...keep];
-                const saved=await saveCatalogData('frames');
-                if(saved){
-                    renderAdminFrames(); renderProducts(); closeModal('editFrameModal');
-                    editingFrameId=null; editingFrameIds=[]; editColourRows=[];
-                    alert(`Product updated: ${prepared.length} colour option(s) published to the live catalogue.`);
-                } else { storeData.frames=originalFrames; renderAdminFrames(); renderProducts(); }
-            } catch(e) {
-                storeData.frames=originalFrames; editColourRows=originalRows;
-                renderAdminFrames(); renderProducts();
-                alert(e.message || 'Unable to update product.');
-            } finally { btn.disabled=false; btn.textContent='Save & Publish All Changes'; }
+                const cleanPhotos = photos.filter(Boolean);
+                const videoFile = document.getElementById('editFrameVideo').files[0];
+                let video = frame.video || '', videoPath = frame.videoPath || '';
+                if (videoFile) { const uploaded = await uploadProductVideoToStorage(videoFile, frame.id); video = uploaded.url; videoPath = uploaded.path; }
+                Object.assign(frame, {model,color,price,mrp,cat:document.getElementById('editFrameCat').value,
+                    size:document.getElementById('editFrameSize').value,type:document.getElementById('editFrameType').value,photos:cleanPhotos,video,videoPath});
+                if (await saveCatalogData('frames')) {
+                    renderAdminFrames(); renderProducts(); closeModal('editFrameModal'); editingFrameId = null;
+                    alert('Product updated and published. Connected customer apps will receive the update automatically.');
+                } else { Object.assign(frame,old); renderAdminFrames(); renderProducts(); }
+            } catch (e) { Object.assign(frame,old); renderAdminFrames(); renderProducts(); alert(e.message || 'Unable to update product.'); }
+            finally { btn.disabled = false; btn.textContent = 'Save & Publish Changes'; }
         }
         async function deleteFrameAt(index) {
             const frames = storeData.frames || [], frame = frames[index];
