@@ -1,9 +1,8 @@
-
 const ALLOWED_ORIGINS = new Set([
   "https://rajoptical-kota.netlify.app",
-  "https://optical-kota.netlify.app"
+  "https://optical-kota.netlify.app",
+  "https://rajopticalkotaa.netlify.app"
 ]);
-
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin || "";
 
