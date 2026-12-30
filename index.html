@@ -2373,52 +2373,57 @@ footer,.store-footer{border-radius:14px}
             const status = document.getElementById('syncStatusText');
             const safeId = String(frameId || 'product').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'product';
             const fileName = `${safeId}-${photoIndex}-${Date.now()}.jpg`;
+            const uploadEndpoint = 'https://store-n15c5eqsz-raj-optical-kota.vercel.app/api/imagekit-auth';
 
             try {
                 if (status) status.innerText = `Preparing photo ${photoIndex}…`;
                 const dataUrl = await compressImage(file);
-                if (!dataUrl || !dataUrl.includes(',')) throw new Error('Unable to prepare product photo.');
-
-                // The Vercel endpoint only creates ImageKit upload credentials.
-                // The actual image bytes must then be sent to ImageKit's upload API.
-                if (status) status.innerText = `Securing upload for photo ${photoIndex}…`;
-                const authResponse = await fetch('https://store-n15c5eqsz-raj-optical-kota.vercel.app/api/imagekit-auth', {
-                    method: 'POST',
-                    headers: { 'Accept': 'application/json' },
-                    cache: 'no-store'
-                });
-                const auth = await authResponse.json().catch(() => ({}));
-                if (!authResponse.ok || !auth.token || !auth.signature || !auth.expire || !auth.publicKey) {
-                    throw new Error(auth.error || `ImageKit authentication failed (${authResponse.status}).`);
+                if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+                    throw new Error('Unable to prepare product photo.');
                 }
 
-                if (status) status.innerText = `Uploading photo ${photoIndex}…`;
-                const imageBlob = await (await fetch(dataUrl)).blob();
-                const formData = new FormData();
-                formData.append('file', imageBlob, fileName);
-                formData.append('fileName', fileName);
-                formData.append('publicKey', auth.publicKey);
-                formData.append('signature', auth.signature);
-                formData.append('token', auth.token);
-                formData.append('expire', String(auth.expire));
-                formData.append('folder', '/raj-optical-kota/products');
+                // This Vercel endpoint performs the complete server-side ImageKit upload.
+                // The private ImageKit key never leaves Vercel.
+                if (status) status.innerText = `Uploading photo ${photoIndex} to ImageKit…`;
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 120000);
+                let uploadResponse;
+                try {
+                    uploadResponse = await fetch(uploadEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        cache: 'no-store',
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            file: dataUrl,
+                            fileName,
+                            folder: '/raj-optical-kota/products'
+                        })
+                    });
+                } finally {
+                    clearTimeout(timeoutId);
+                }
 
-                const uploadResponse = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
-                    method: 'POST',
-                    body: formData
-                });
                 const uploadResult = await uploadResponse.json().catch(() => ({}));
                 if (!uploadResponse.ok || !uploadResult.url) {
-                    const detail = uploadResult.message || uploadResult.error || `ImageKit upload failed (${uploadResponse.status}).`;
+                    const detail = uploadResult.error || uploadResult.message ||
+                        `ImageKit upload failed (HTTP ${uploadResponse.status}).`;
                     throw new Error(detail);
                 }
+
                 if (status) status.innerText = `Photo ${photoIndex} uploaded successfully.`;
                 return uploadResult.url;
             } catch (error) {
-                recordAdminDiagnostic('ImageKit product photo upload', error, `Photo ${photoIndex}`);
+                const message = error && error.name === 'AbortError'
+                    ? 'Upload timed out. Please retry with a smaller photo or better network.'
+                    : (error && error.message ? error.message : 'Please try again.');
+                recordAdminDiagnostic('ImageKit product photo upload', message, `Photo ${photoIndex}`);
                 console.error('ImageKit product photo upload failed:', error);
-                if (status) status.innerText = `Photo ${photoIndex} upload failed: ${error.message || 'Please try again.'}`;
-                throw new Error(`Photo ${photoIndex} upload failed: ${error.message || 'Please try again.'}`);
+                if (status) status.innerText = `Photo ${photoIndex} upload failed: ${message}`;
+                throw new Error(`Photo ${photoIndex} upload failed: ${message}`);
             }
         }
 
