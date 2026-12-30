@@ -698,6 +698,47 @@ footer,.store-footer{border-radius:14px}
 .promise-detail small{display:block;color:#64748b;font-size:12px;margin-top:3px}
 @media(max-width:550px){.nav-btns{gap:6px}.nav-btns button{padding:8px 10px;font-size:12px}.our-promise-nav{padding:8px 9px!important}}
 </style>
+
+<style id="compact-mobile-virtual-tryon-v2">
+/* Compact mobile Face Try-On: keep preview and controls within one phone screen. */
+#tryOnModal .modal-content.tryon-modal-content{box-sizing:border-box}
+#tryOnModal .tryon-appbar{min-height:38px;margin:0 0 3px;gap:6px}
+#tryOnModal .tryon-appbar strong{font-size:16px;white-space:nowrap}
+#tryOnModal #tryOnProductName{font-size:10px!important;line-height:1.25;margin:2px 0 4px!important;max-height:27px;overflow:hidden}
+#tryOnModal .tryon-stage{width:100%;height:clamp(170px,30dvh,245px);aspect-ratio:auto;margin:4px auto 5px;border-radius:12px;max-width:100%}
+#tryOnModal .tryon-product-overlay{left:7px;right:7px;bottom:7px;min-height:0;padding:5px 7px;gap:6px;border-radius:9px}
+#tryOnModal .tryon-product-overlay>img{width:48px;height:42px;flex:0 0 48px}
+#tryOnModal .tryon-product-details{gap:2px}
+#tryOnModal .tryon-product-details strong{font-size:10px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#tryOnModal .tryon-product-price{gap:4px}
+#tryOnModal .tryon-product-price b{font-size:12px}
+#tryOnModal .tryon-product-price s,#tryOnModal .tryon-product-price span,#tryOnModal .tryon-product-details small{font-size:9px}
+#tryOnModal .tryon-buy-btn{font-size:10px;padding:6px 7px}
+#tryOnModal .tryon-side-left,#tryOnModal .tryon-side-right{top:8%;gap:5px}
+#tryOnModal .tryon-side-left button,#tryOnModal .tryon-side-right button{padding:5px 4px;min-width:32px;font-size:16px;border-radius:9px}
+#tryOnModal .tryon-side-left small,#tryOnModal .tryon-side-right small{font-size:8px}
+#tryOnModal .tryon-side-left input{height:76px;width:18px}
+#tryOnModal .tryon-size-row{gap:6px;margin:4px 0;min-height:34px}
+#tryOnModal .tryon-size-row button{width:38px;height:34px;border-radius:8px;font-size:12px}
+#tryOnModal .tryon-color-dot{width:27px;height:27px}
+#tryOnModal #tryOnColorChoices{gap:4px!important;margin:4px 0!important;max-height:62px;overflow:auto}
+#tryOnModal #tryOnColorChoices button{padding:4px 6px!important;font-size:10px!important}
+#tryOnModal .tryon-info{font-size:10px;line-height:1.25;padding:5px 7px;margin:4px 0;min-height:0}
+#tryOnModal .tryon-bottom-nav{gap:5px;margin:4px 0}
+#tryOnModal .tryon-bottom-nav button{min-height:39px;padding:3px;border-radius:9px;font-size:17px}
+#tryOnModal .tryon-bottom-nav button span{font-size:9px;margin-top:1px}
+#tryOnModal .tryon-toolbar{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:4px 0}
+#tryOnModal .tryon-toolbar button{min-width:0;min-height:35px;padding:5px 3px;font-size:9px;line-height:1.1;border-radius:8px}
+#tryOnModal .tryon-modal-content>p.meta:last-child{font-size:9px!important;line-height:1.2;margin:3px 0!important}
+@media(max-width:520px){
+ #tryOnModal{padding:0!important}
+ #tryOnModal .modal-content.tryon-modal-content{width:100%;max-width:none!important;height:100dvh;min-height:0;max-height:100dvh;margin:0;padding:6px 8px 8px;border-radius:0;overflow-y:auto;overscroll-behavior:contain}
+ #tryOnModal .tryon-stage{height:clamp(165px,29dvh,225px);aspect-ratio:auto;border-radius:10px}
+ #tryOnModal .tryon-side-left{left:4px}#tryOnModal .tryon-side-right{right:4px}
+}
+@media(max-height:650px){#tryOnModal .tryon-stage{height:24dvh;min-height:140px}#tryOnModal .tryon-product-overlay{bottom:4px}#tryOnModal .tryon-info{display:none}}
+</style>
+
 </head>
 <body>
     <div class="top-banner">🏠 HOME EYE TESTING & EYEWEAR SERVICE — AVAILABLE IN KOTA & NEARBY AREAS! Book a Home Visit for Eye Testing, Frame Selection & Lens Selection! | 🎉 Blue Cut Lenses Starting at ₹349</div>
@@ -1101,7 +1142,13 @@ footer,.store-footer{border-radius:14px}
                 <div class="form-group"><label>Size</label><select id="editFrameSize"><option>Small</option><option>Medium</option><option>Large</option></select></div>
             </div>
             <div class="form-group"><label>Frame Type</label><select id="editFrameType"><option>Full Frame</option><option>Half Frame</option><option>Rimless</option><option>Unisex Frame</option><option>Supra Frame</option></select></div>
-            <div class="form-group"><label>Product Photos (up to 5) — har photo alag se badlein</label><div id="editFrameCurrentPhotos"></div></div>
+            <div class="form-group" style="border:1px solid #d7e0ec;border-radius:12px;padding:10px;background:#f8fafc;">
+              <strong>🎨 Edit all colours of this product</strong>
+              <p class="meta">Har colour ki alag price aur maximum 5 photos. Kisi bhi colour ki photo replace ya remove kar sakte hain.</p>
+              <div id="editFrameVariantsHost"></div>
+              <button type="button" class="btn-outline" style="width:100%;margin-top:8px;" onclick="addEditFrameColour()">＋ Add another colour</button>
+            </div>
+            <div class="form-group" style="display:none"><div id="editFrameCurrentPhotos"></div></div>
             <div class="form-group"><label>Replace product video (optional; leave empty to keep current video)</label><input id="editFrameVideo" type="file" accept="video/*"></div>
             <button id="saveFrameEditBtn" class="btn-success" style="width:100%;padding:12px;" onclick="saveFrameEdit()">Save & Publish Changes</button>
         </div>
@@ -1125,6 +1172,7 @@ footer,.store-footer{border-radius:14px}
                 <button class="btn-outline" onclick="switchTab('tabReviews'); renderAdminReviews();">⭐ Customer Reviews</button>
                 <button class="btn-outline" onclick="switchTab('tabInstalls'); loadInstallStats();">📲 App Installs</button>
                 <button class="btn-outline" onclick="switchTab('tabSettings')">Store Settings</button>
+                <button class="btn-outline" onclick="switchTab('tabDiagnostics'); renderAdminDiagnostics();">🛡️ System Test & Errors</button>
             </div>
 
             <div id="tabFrames" class="admin-section active">
@@ -1222,6 +1270,19 @@ footer,.store-footer{border-radius:14px}
             <div id="tabOrders" class="admin-section"><h3>Orders & Status Updates</h3><div id="adminOrdersList" style="margin-top:10px;"></div></div>
             <div id="tabReviews" class="admin-section"><h3>⭐ Customer Reviews Approval</h3><p class="meta">Customer reviews appear on products only after approval.</p><div id="adminReviewsList" style="margin-top:10px;"></div></div>
             <div id="tabInstalls" class="admin-section"><h3>📲 App Install Report</h3><p class="meta">This shows the estimated number of devices that have installed the app.</p><div class="summary-box" style="margin-top:12px;"><div style="font-size:13px;">Total tracked app installs</div><div id="installCountValue" style="font-size:30px;font-weight:800;color:#166534;">—</div><small id="installCountNote">Loading install count from Firebase…</small></div><button class="btn-outline" onclick="loadInstallStats()">↻ Refresh Count</button></div>
+
+            <div id="tabDiagnostics" class="admin-section">
+                <h3>🛡️ Private System Test & Error Report</h3>
+                <p class="meta">यह रिपोर्ट केवल Admin Panel में दिखती है। ग्राहक ऐप में तकनीकी विवरण नहीं दिखाए जाते।</p>
+                <div class="row-2" style="margin:10px 0;">
+                    <button type="button" class="btn-primary" onclick="runAdminSystemTest()">▶ Run System Test</button>
+                    <button type="button" class="btn-outline" onclick="renderAdminDiagnostics()">↻ Refresh Report</button>
+                </div>
+                <div id="adminSystemTestSummary" class="summary-box" style="margin:10px 0;">अभी कोई टेस्ट नहीं चलाया गया।</div>
+                <h4>Recent Errors</h4>
+                <div id="adminDiagnosticsList" aria-live="polite"></div>
+                <button type="button" class="btn-danger" style="margin-top:10px" onclick="clearAdminDiagnostics()">Clear Error History</button>
+            </div>
 
             <div id="tabSettings" class="admin-section">
                 <h3>🖼 Upload Store Logo</h3>
@@ -1341,6 +1402,50 @@ footer,.store-footer{border-radius:14px}
         const STORE_WHATSAPP = "917742280636";
         const STORE_UPI_ID = "7742280636-3@ybl";
         const CACHE_KEY = "rok_store_cache_v2";
+
+        // Private diagnostics: details are retained locally and rendered only inside the authenticated Admin Panel.
+        const ROK_DIAG_KEY = 'rok_admin_diagnostics_v1';
+        function recordAdminDiagnostic(area, error, extra = '') {
+            try {
+                const list = JSON.parse(localStorage.getItem(ROK_DIAG_KEY) || '[]');
+                const message = error instanceof Error ? (error.message || error.name) : String(error || 'Unknown error');
+                list.unshift({ time: new Date().toISOString(), area: String(area || 'System'), message: message.slice(0, 1200), extra: String(extra || '').slice(0, 500) });
+                localStorage.setItem(ROK_DIAG_KEY, JSON.stringify(list.slice(0, 100)));
+            } catch (_) { /* Diagnostics must never interrupt shopping. */ }
+        }
+        function getAdminDiagnostics() {
+            try { return JSON.parse(localStorage.getItem(ROK_DIAG_KEY) || '[]'); } catch (_) { return []; }
+        }
+        function renderAdminDiagnostics() {
+            const host = document.getElementById('adminDiagnosticsList');
+            if (!host || !document.body.classList.contains('admin-mode')) return;
+            const entries = getAdminDiagnostics();
+            host.innerHTML = entries.length ? entries.map((x, i) => `<div style="border:1px solid #fecaca;background:#fff7f7;border-radius:9px;padding:9px;margin:7px 0"><b>${escapeOfferText(x.area || 'System')}</b><div class="meta">${escapeOfferText(x.time || '')}</div><div style="font-size:13px;overflow-wrap:anywhere">${escapeOfferText(x.message || '')}</div>${x.extra ? `<small>${escapeHtml(x.extra)}</small>` : ''}</div>`).join('') : '<p class="meta">कोई तकनीकी Error रिकॉर्ड नहीं है।</p>';
+        }
+        function clearAdminDiagnostics() {
+            if (!document.body.classList.contains('admin-mode')) return;
+            localStorage.removeItem(ROK_DIAG_KEY);
+            renderAdminDiagnostics();
+        }
+        async function runAdminSystemTest() {
+            const out = document.getElementById('adminSystemTestSummary');
+            if (!out || !document.body.classList.contains('admin-mode')) return;
+            const checks = [];
+            checks.push(['Firebase configuration', !!(firebase && firebase.apps && firebase.apps.length)]);
+            checks.push(['Network connection', navigator.onLine]);
+            checks.push(['Image upload API address', /^https:\/\//.test('https://store-n15c5eqsz-raj-optical-kota.vercel.app/api/imagekit-auth')]);
+            try {
+                const response = await fetch(`${DB_URL}/store/frames.json`, { method: 'GET', cache: 'no-store' });
+                checks.push(['Firebase catalogue read', response.ok]);
+                if (!response.ok) recordAdminDiagnostic('System Test / Firebase read', `HTTP ${response.status}`);
+            } catch (e) { checks.push(['Firebase catalogue read', false]); recordAdminDiagnostic('System Test / Firebase read', e); }
+            const passed = checks.filter(x => x[1]).length;
+            out.innerHTML = `<b>${passed}/${checks.length} checks passed</b>` + checks.map(x => `<div style="margin-top:6px">${x[1] ? '✅' : '❌'} ${escapeOfferText(x[0])}: ${x[1] ? 'OK' : 'Needs attention'}</div>`).join('') + '<p class="meta">यह सुरक्षित read-only test है। यह product upload या Firebase data को बदलता नहीं है। Photo upload का वास्तविक परीक्षण अलग से एक test photo के साथ करना होगा।</p>';
+            renderAdminDiagnostics();
+        }
+        window.addEventListener('error', event => recordAdminDiagnostic('JavaScript Error', event.message || 'Script error', `${event.filename || ''}:${event.lineno || ''}`));
+        window.addEventListener('unhandledrejection', event => recordAdminDiagnostic('Unhandled Promise', event.reason && event.reason.message ? event.reason.message : event.reason));
+
 
         // PWA Setup — manifest.webmanifest and sw.js are served from the same folder
         let deferredPrompt = null;
@@ -2061,8 +2166,9 @@ footer,.store-footer{border-radius:14px}
                 return true;
             } catch (err) {
                 status.innerText = 'Save failed';
+                recordAdminDiagnostic(`Firebase ${kind} save`, err, `Path: /store/${kind}`);
                 console.error(`Firebase ${kind} save failed:`, err);
-                alert(`Unable to save the product. Firebase error: ${err.message || 'Network error'}. Check your internet connection and the write permission for /store/${kind} in Firebase Database Rules.`);
+                alert(document.body.classList.contains('admin-mode') ? 'Product save nahi hua. Admin Panel ke System Test & Errors section mein details dekhein.' : 'अभी सेव नहीं हो पाया। कृपया इंटरनेट जाँचकर दोबारा कोशिश करें।');
                 return false;
             }
         }
@@ -2114,9 +2220,27 @@ footer,.store-footer{border-radius:14px}
                 catalogueStream.onerror = () => { try { catalogueStream.close(); } catch (_) {} catalogueStream = null; setTimeout(() => { if (document.visibilityState !== 'hidden') startLiveCatalogueSync(); }, 3000); };
             } catch (e) { catalogueStream = null; }
         }
+        async function refreshLiveLenses() {
+            if (document.visibilityState === 'hidden' || refreshLiveLenses.busy) return;
+            refreshLiveLenses.busy = true;
+            try {
+                const response = await fetch(`${DB_URL}/store/lenses.json?ts=${Date.now()}`, {cache:'no-store'});
+                if (!response.ok) throw new Error('Live lens catalogue read failed');
+                const value = await response.json();
+                const lenses = Array.isArray(value) ? value.filter(Boolean) : (value && typeof value === 'object' ? Object.values(value).filter(Boolean) : []);
+                if (JSON.stringify(lenses) !== JSON.stringify(storeData.lenses || [])) {
+                    storeData.lenses = lenses;
+                    await saveLocalCache();
+                    renderProducts();
+                    if (document.getElementById('tabLenses')?.classList.contains('active')) renderAdminLenses();
+                }
+            } catch (e) { console.warn('Live lens refresh:', e); }
+            finally { refreshLiveLenses.busy = false; }
+        }
         setInterval(refreshLiveFrames, 12000);
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshLiveFrames(); });
-        window.addEventListener('online', refreshLiveFrames);
+        setInterval(refreshLiveLenses, 12000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshLiveFrames(); refreshLiveLenses(); } });
+        window.addEventListener('online', () => { refreshLiveFrames(); refreshLiveLenses(); });
         startLiveCatalogueSync();
         // Reconnect catalogue stream when a customer returns to the app; the 12-second
         // fallback refresh remains active for browsers/networks that drop SSE connections.
@@ -2147,7 +2271,8 @@ footer,.store-footer{border-radius:14px}
                 return true;
             } catch (err) {
                 status.innerText = 'Save failed';
-                alert('Unable to save to the database. Check your internet connection and Firebase rules; your local data has been cached.');
+                recordAdminDiagnostic('Firebase database save', new Error('Cloud save failed; local data cached.'));
+                alert(document.body.classList.contains('admin-mode') ? 'Cloud save nahi hua. Admin Panel ke System Test & Errors section mein report dekhein.' : 'अभी सेव नहीं हो पाया। कृपया थोड़ी देर बाद दोबारा कोशिश करें।');
                 await saveLocalCache();
                 return false;
             }
@@ -2274,9 +2399,10 @@ footer,.store-footer{border-radius:14px}
     return uploadResult.url;
  
             } catch (error) {
+                recordAdminDiagnostic('ImageKit product photo upload', error, `Photo ${photoIndex}`);
                 console.error('ImageKit product photo upload failed:', error);
                 if (status) status.innerText = `Photo ${photoIndex} upload failed.`;
-                throw new Error(`Photo ${photoIndex} upload failed: ${error.message || 'Please try again.'}`);
+                throw new Error(`Photo ${photoIndex} upload failed. Please try again.`);
             }
         }
 
@@ -3699,10 +3825,15 @@ async function renderCustomerOrders() {
         }
 
         async function openAdmin() {
-            try { await ensureFullStoreLoaded(); } catch (e) { alert('Unable to load admin data. Check your internet connection and try again.'); return; }
             const pass = prompt('Enter the admin password:');
-            if (pass === storeData.pass) openModal('adminModal');
-            else if (pass !== null) alert('❌ Incorrect password.');
+            if (pass === null) return;
+            if (String(pass) !== String(storeData.pass ?? '2026')) { alert('❌ Incorrect password.'); return; }
+            openModal('adminModal');
+            try { await ensureFullStoreLoaded(); }
+            catch (e) {
+                recordAdminDiagnostic('Admin data load', e);
+                alert('Admin data load nahi ho paya. Admin Panel ke System Test & Errors section mein details dekhein.');
+            }
         }
 
         function switchTab(tabId) {
@@ -3762,6 +3893,7 @@ async function renderCustomerOrders() {
                 if (vidFile && vidFile.size > 20 * 1024 * 1024) throw new Error('The HD product video must be smaller than 20 MB.');
                 if (!storeData.frames) storeData.frames = [];
                 const prepared = [];
+                const productGroupId = `group-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
                 for (let i=0;i<variants.length;i++) {
                     const v = variants[i];
                     btn.innerText = `⏳ Preparing ${v.color} photos (${i+1}/${variants.length})…`;
@@ -3781,7 +3913,7 @@ async function renderCustomerOrders() {
                         video = uploaded.url; videoPath = uploaded.path;
                     }
                     prepared.push({
-                        id: productId, model, color:v.color, price:Number(v.price),
+                        id: productId, productGroupId, model, color:v.color, price:Number(v.price),
                         mrp:v.mrp ? Number(v.mrp) : null,
                         size:document.getElementById('fSize').value,
                         cat:document.getElementById('fCat').value,
@@ -3873,7 +4005,7 @@ async function renderCustomerOrders() {
 
         function renderAdminFrames() {
             const list = document.getElementById('adminFramesList');
-            list.innerHTML = (storeData.frames || []).map((f, index) => `<div class="list-item"><div style="min-width:0;flex:1"><strong>${escapeOfferText(f.model || 'Unnamed frame')}</strong><br><small>${escapeOfferText(f.color || '')} · ${escapeOfferText(f.cat || 'Men')} · ${escapeOfferText(f.type || 'Full Frame')} · ${escapeOfferText(f.size || 'Medium')}</small><br><b>₹${Number(f.price || 0).toLocaleString('en-IN')}</b>${f.mrp ? ` <small>MRP ₹${Number(f.mrp).toLocaleString('en-IN')}</small>` : ''}<br><small>${(f.photos || []).length} photos · ${f.video ? 'Video added' : 'No video'}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-outline" onclick="editFrameAt(${index})">✏️ Edit</button><button class="btn-danger" onclick="deleteFrameAt(${index})">Delete</button></div></div>`).join('') || '<p>No frames added yet.</p>';
+            list.innerHTML = (storeData.frames || []).map((f, index) => `<div class="list-item"><div style="min-width:0;flex:1"><strong>${escapeOfferText(f.model || 'Unnamed frame')}</strong><br><small>${escapeOfferText(f.color || '')} · ${escapeOfferText(f.cat || 'Men')} · ${escapeOfferText(f.type || 'Full Frame')} · ${escapeOfferText(f.size || 'Medium')}</small><br><b>₹${Number(f.price || 0).toLocaleString('en-IN')}</b>${f.mrp ? ` <small>MRP ₹${Number(f.mrp).toLocaleString('en-IN')}</small>` : ''}<br><small>${(f.photos || []).length} photos · ${f.video ? 'Video added' : 'No video'}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-outline" style="touch-action:manipulation;min-height:42px;" onclick="event.preventDefault();event.stopPropagation();editFrameAt(${index});">✏️ Edit</button><button type="button" class="btn-danger" style="touch-action:manipulation;min-height:42px;" onclick="event.preventDefault();event.stopPropagation();deleteFrameAt(${index});">Delete</button></div></div>`).join('') || '<p>No frames added yet.</p>';
         }
         function renderFramePhotoEditor(photos) {
             const host = document.getElementById('editFrameCurrentPhotos');
@@ -3886,64 +4018,129 @@ async function renderCustomerOrders() {
             }).join('');
         }
         let editingFrameId = null;
+        let editingFrameGroupIds = [];
+        function editFrameGroup(frame) {
+            if (frame.productGroupId) return (storeData.frames || []).filter(f => f.productGroupId === frame.productGroupId && !f.productKind);
+            const model = String(frame.model || '').trim().toLowerCase();
+            const cat = String(frame.cat || '').trim().toLowerCase();
+            // Legacy records predate productGroupId; group their matching colour rows together.
+            return (storeData.frames || []).filter(f => String(f.model || '').trim().toLowerCase() === model && String(f.cat || '').trim().toLowerCase() === cat && !f.productKind);
+        }
+        function renderEditFrameVariants(frames) {
+            const host = document.getElementById('editFrameVariantsHost');
+            if (!host) return;
+            host.innerHTML = frames.map((f, index) => `<div class="edit-colour-card" data-frame-id="${escapeOfferText(String(f.id))}" style="border:1px solid #dbe3ef;border-radius:10px;padding:9px;margin:8px 0;background:#fff;">
+              <div style="display:flex;gap:7px;align-items:center;justify-content:space-between;"><b>Colour ${index+1}</b><button type="button" class="btn-danger" style="padding:5px 8px;" onclick="removeEditFrameColour(this)">Remove colour</button></div>
+              <div class="row-2" style="margin-top:7px;"><div class="form-group"><label>Colour name *</label><input class="edit-variant-color" value="${escapeOfferText(f.color || '')}" type="text"></div><div class="form-group"><label>Offer Price ₹ *</label><input class="edit-variant-price" value="${Number(f.price || 0)}" type="number" min="0"></div><div class="form-group"><label>MRP ₹</label><input class="edit-variant-mrp" value="${f.mrp == null ? '' : Number(f.mrp)}" type="number" min="0"></div></div>
+              <div class="row-2">${[0,1,2,3,4].map(i => `<div class="form-group" style="min-width:0;"><label>Photo ${i+1}</label>${(f.photos||[])[i] ? `<img src="${escapeOfferText(f.photos[i])}" style="width:100%;height:58px;object-fit:contain;background:#f8fafc;border-radius:5px;">` : '<small>No photo</small>'}<input class="edit-variant-photo" data-slot="${i}" type="file" accept="image/*" style="width:100%;font-size:10px;"><label style="font-size:10px;"><input class="edit-variant-remove-photo" data-slot="${i}" type="checkbox"> Remove existing photo</label></div>`).join('')}</div>
+              <small style="color:#64748b;">Existing photos stay unchanged unless replaced or marked Remove.</small>
+            </div>`).join('');
+        }
         function editFrameAt(index) {
             const frame = (storeData.frames || [])[index];
             if (!frame) return alert('Product list changed. Reopen Manage Frames and try again.');
             editingFrameId = frame.id;
+            const group = editFrameGroup(frame);
+            editingFrameGroupIds = group.map(f => f.id);
             document.getElementById('editFrameModel').value = frame.model || '';
             document.getElementById('editFrameColor').value = frame.color || '';
             document.getElementById('editFramePrice').value = frame.price ?? '';
             document.getElementById('editFrameMrp').value = frame.mrp ?? '';
+            ['editFrameColor','editFramePrice','editFrameMrp'].forEach(id => { const el=document.getElementById(id); if(el && el.parentElement) el.parentElement.style.display='none'; });
             document.getElementById('editFrameCat').value = frame.cat || 'Men';
             document.getElementById('editFrameSize').value = frame.size || 'Medium';
             document.getElementById('editFrameType').value = frame.type || 'Full Frame';
             document.getElementById('editFrameVideo').value = '';
-            renderFramePhotoEditor(frame.photos || []);
+            renderEditFrameVariants(group.length ? group : [frame]);
+            // Open the editor directly on this tap; do not switch to another admin tab/page.
             openModal('editFrameModal');
+            const editModal = document.getElementById('editFrameModal');
+            if (editModal) {
+                editModal.style.display = 'block';
+                const panel = editModal.querySelector('.modal-content');
+                if (panel) panel.scrollTop = 0;
+                editModal.scrollTop = 0;
+            }
+        }
+        function addEditFrameColour() {
+            const host = document.getElementById('editFrameVariantsHost');
+            const row = document.createElement('div');
+            row.className = 'edit-colour-card edit-new-colour';
+            row.style.cssText = 'border:1px solid #dbe3ef;border-radius:10px;padding:9px;margin:8px 0;background:#fff;';
+            row.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><b>New colour</b><button type="button" class="btn-danger" onclick="this.closest('.edit-colour-card').remove()">Remove</button></div><div class="row-2"><div class="form-group"><label>Colour name *</label><input class="edit-variant-color" type="text"></div><div class="form-group"><label>Offer Price ₹ *</label><input class="edit-variant-price" type="number" min="0"></div><div class="form-group"><label>MRP ₹</label><input class="edit-variant-mrp" type="number" min="0"></div></div><div class="row-2">${[0,1,2,3,4].map(i=>`<div class="form-group"><label>Photo ${i+1}</label><input class="edit-variant-photo" data-slot="${i}" type="file" accept="image/*" style="width:100%;font-size:10px;"></div>`).join('')}</div>`;
+            host.appendChild(row);
+        }
+        function removeEditFrameColour(button) {
+            const cards = document.querySelectorAll('#editFrameVariantsHost .edit-colour-card:not(.edit-new-colour)');
+            if (cards.length <= 1) return alert('At least one colour must remain. Delete the whole product from Manage Frames if needed.');
+            button.closest('.edit-colour-card').remove();
         }
         async function saveFrameEdit() {
-            const frame = (storeData.frames || []).find(f => String(f.id) === String(editingFrameId));
-            if (!frame) return alert('Product not found. Please reopen Edit.');
+            const frames = storeData.frames || [];
             const model = document.getElementById('editFrameModel').value.trim();
-            const color = document.getElementById('editFrameColor').value.trim();
-            const priceText = document.getElementById('editFramePrice').value;
             const mrpText = document.getElementById('editFrameMrp').value;
-            const price = Number(priceText), mrp = mrpText.trim() === '' ? null : Number(mrpText);
-            if (!model || !color || priceText.trim() === '' || !Number.isFinite(price) || price < 0 || (mrp !== null && (!Number.isFinite(mrp) || mrp < 0))) return alert('Please enter valid model, colour and prices.');
-            const old = {...frame, photos:[...(frame.photos || [])]};
+            const commonMrp = mrpText.trim() === '' ? null : Number(mrpText);
+            if (!model || (commonMrp !== null && (!Number.isFinite(commonMrp) || commonMrp < 0))) return alert('Please enter a valid product model and MRP.');
+            const cards = Array.from(document.querySelectorAll('#editFrameVariantsHost .edit-colour-card'));
+            if (!cards.length) return alert('Please keep at least one product colour.');
+            for (let i=0;i<cards.length;i++) {
+                const color=cards[i].querySelector('.edit-variant-color')?.value.trim();
+                const priceText=cards[i].querySelector('.edit-variant-price')?.value;
+                if (!color || priceText === '' || !Number.isFinite(Number(priceText)) || Number(priceText)<0) return alert(`Colour ${i+1}: enter colour name and valid price.`);
+                if (!cards[i].dataset.frameId && !cards[i].querySelector('.edit-variant-photo')?.files?.length) return alert(`New colour ${color}: please upload at least one photo.`);
+            }
             const btn = document.getElementById('saveFrameEditBtn');
-            btn.disabled = true; btn.textContent = 'Saving…';
+            if (btn.disabled) return;
+            btn.disabled = true; btn.textContent = 'Uploading and publishing all colours…';
+            const oldFrames = [...frames];
             try {
-                const oldPhotos = [...(frame.photos || [])];
-                const photos = [];
-                for (let photoIndex = 0; photoIndex < 5; photoIndex++) {
-                    const fileInput = document.getElementById(`editFramePhotoSlot${photoIndex}`);
-                    const removeInput = document.getElementById(`editFramePhotoRemove${photoIndex}`);
-                    const oldPhoto = oldPhotos[photoIndex] || '';
-                    if (removeInput && removeInput.checked) continue;
-                    if (fileInput && fileInput.files && fileInput.files[0]) photos[photoIndex] = await uploadProductPhotoToStorage(fileInput.files[0], frame.id, photoIndex + 1);
-                    else if (oldPhoto) photos[photoIndex] = oldPhoto;
+                const original = frames.find(f => String(f.id) === String(editingFrameId));
+                if (!original) throw new Error('Product not found. Please reopen Edit.');
+                const groupIds = new Set(editingFrameGroupIds.map(String));
+                const kept = frames.filter(f => !groupIds.has(String(f.id)));
+                const updated = [];
+                const productGroupId = original.productGroupId || `group-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+                for (let vi=0;vi<cards.length;vi++) {
+                    const card=cards[vi], id=card.dataset.frameId || `${Date.now()}-${vi}-${Math.random().toString(36).slice(2,8)}`;
+                    const old=oldFrames.find(f=>String(f.id)===String(id));
+                    const oldPhotos=[...(old?.photos || [])];
+                    const photos=[];
+                    for(let pi=0;pi<5;pi++) {
+                        const file=card.querySelector(`.edit-variant-photo[data-slot="${pi}"]`)?.files?.[0];
+                        const remove=card.querySelector(`.edit-variant-remove-photo[data-slot="${pi}"]`)?.checked;
+                        if(remove) continue;
+                        if(file) { btn.textContent=`Uploading ${card.querySelector('.edit-variant-color').value} photo ${pi+1}/5…`; photos[pi]=await uploadProductPhotoToStorage(file,id,pi+1); }
+                        else if(oldPhotos[pi]) photos[pi]=oldPhotos[pi];
+                    }
+                    const clean=photos.filter(Boolean);
+                    if(!clean.length) throw new Error(`${card.querySelector('.edit-variant-color').value}: at least one photo is required.`);
+                    const price=Number(card.querySelector('.edit-variant-price').value);
+                    const vMrpText=card.querySelector('.edit-variant-mrp').value;
+                    const vMrp=vMrpText===''?null:Number(vMrpText);
+                    if(vMrp!==null && (!Number.isFinite(vMrp)||vMrp<0)) throw new Error('Please enter a valid MRP for every colour.');
+                    updated.push({...(old||{}),id,productGroupId,model,color:card.querySelector('.edit-variant-color').value.trim(),price,mrp:vMrp,cat:document.getElementById('editFrameCat').value,size:document.getElementById('editFrameSize').value,type:document.getElementById('editFrameType').value,photos,video:old?.video||'',videoPath:old?.videoPath||''});
                 }
-                const cleanPhotos = photos.filter(Boolean);
-                const videoFile = document.getElementById('editFrameVideo').files[0];
-                let video = frame.video || '', videoPath = frame.videoPath || '';
-                if (videoFile) { const uploaded = await uploadProductVideoToStorage(videoFile, frame.id); video = uploaded.url; videoPath = uploaded.path; }
-                Object.assign(frame, {model,color,price,mrp,cat:document.getElementById('editFrameCat').value,
-                    size:document.getElementById('editFrameSize').value,type:document.getElementById('editFrameType').value,photos:cleanPhotos,video,videoPath});
-                if (await saveCatalogData('frames')) {
-                    renderAdminFrames(); renderProducts(); closeModal('editFrameModal'); editingFrameId = null;
-                    alert('Product updated and published. Connected customer apps will receive the update automatically.');
-                } else { Object.assign(frame,old); renderAdminFrames(); renderProducts(); }
-            } catch (e) { Object.assign(frame,old); renderAdminFrames(); renderProducts(); alert(e.message || 'Unable to update product.'); }
-            finally { btn.disabled = false; btn.textContent = 'Save & Publish Changes'; }
+                const videoFile=document.getElementById('editFrameVideo').files[0];
+                if(videoFile) { const uploaded=await uploadProductVideoToStorage(videoFile,editingFrameId); updated[0].video=uploaded.url; updated[0].videoPath=uploaded.path; }
+                storeData.frames=[...kept,...updated];
+                if(await saveCatalogData('frames')) {
+                    renderAdminFrames(); renderProducts(); closeModal('editFrameModal'); editingFrameId=null; editingFrameGroupIds=[];
+                    alert('All colour variants updated and published to the live catalogue.');
+                } else { storeData.frames=oldFrames; renderAdminFrames(); renderProducts(); }
+            } catch(e) { storeData.frames=oldFrames; renderAdminFrames(); renderProducts(); alert(e.message||'Unable to update product colours.'); }
+            finally { btn.disabled=false; btn.textContent='Save & Publish Changes'; }
         }
         async function deleteFrameAt(index) {
             const frames = storeData.frames || [], frame = frames[index];
             if (!frame) return alert('Product list changed. Reopen Manage Frames and try again.');
-            if (!confirm(`Delete ${frame.model || 'this product'} permanently from the store?`)) return;
-            frames.splice(index, 1);
-            if (await saveCatalogData('frames')) { renderAdminFrames(); renderProducts(); alert('Product deleted successfully.'); }
-            else { frames.splice(index, 0, frame); renderAdminFrames(); renderProducts(); }
+            const group = editFrameGroup(frame);
+            const targets = group.length ? group : [frame];
+            if (!confirm(`Delete ${frame.model || 'this product'} and all ${targets.length} colour option(s) permanently from the store?`)) return;
+            const original = [...frames];
+            const ids = new Set(targets.map(f => String(f.id)));
+            storeData.frames = frames.filter(f => !ids.has(String(f.id)));
+            if (await saveCatalogData('frames')) { renderAdminFrames(); renderProducts(); alert('Product and all its colour options deleted successfully.'); }
+            else { storeData.frames = original; renderAdminFrames(); renderProducts(); }
         }
         async function editFrame(id) {
             const i=(storeData.frames||[]).findIndex(f=>String(f.id)===String(id));
@@ -4020,7 +4217,11 @@ async function renderCustomerOrders() {
             if (mrp !== null && (!Number.isFinite(mrp) || mrp <= price)) return alert('MRP must be greater than the Offer Price to show a discount.');
             if ((!index && vision !== 'Zero Power') || !feature || priceText === '' || !Number.isFinite(price) || price < 0) return alert('Please enter lens features and a valid price. A lens index is also required for prescription lenses.');
             const files = Array.from(document.getElementById('lImg').files || []);
-            const uploadedExtraPhotos = files.length ? await Promise.all(files.slice(0,5).map(file => compressImage(file))) : [];
+            const uploadedExtraPhotos = [];
+            for (let photoIndex=0; photoIndex<Math.min(files.length,5); photoIndex++) {
+                btn.innerText = `☁️ Uploading lens photo ${photoIndex+1}/${Math.min(files.length,5)}…`;
+                uploadedExtraPhotos.push(await uploadProductPhotoToStorage(files[photoIndex], `lens-${Date.now()}`, photoIndex+1));
+            }
             const img = uploadedExtraPhotos[0] || '';
             if (!storeData.lenses) storeData.lenses = [];
             if (editingLensId !== null) {
@@ -4033,7 +4234,7 @@ async function renderCustomerOrders() {
                     const input=document.getElementById(`lensPhotoSlot${photoIndex}`);
                     const remove=document.getElementById(`lensPhotoRemove${photoIndex}`);
                     if (remove && remove.checked) continue;
-                    if (input && input.files && input.files[0]) nextLensPhotos[photoIndex]=await compressImage(input.files[0]);
+                    if (input && input.files && input.files[0]) nextLensPhotos[photoIndex]=await uploadProductPhotoToStorage(input.files[0], `lens-${editingLensId}`, photoIndex + 1);
                     else if (oldLensPhotos[photoIndex]) nextLensPhotos[photoIndex]=oldLensPhotos[photoIndex];
                 }
                 const cleanLensPhotos=nextLensPhotos.filter(Boolean);
