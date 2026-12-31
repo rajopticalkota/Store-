@@ -1,10 +1,11 @@
 const ALLOWED_ORIGINS = new Set([
-  "https://rajoptical-kota.netlify.app",
-  "https://optical-kota.netlify.app",
-  "https://rajopticalkotaa.netlify.app",
-  "https://store-rouge-nine.vercel.app",
-  "https://store-qi2d-lzzqlp7q5-raj-optical-kota.vercel.app"
+  "https://" + "rajopticalkotaa" + ".netlify.app",
+  "https://" + "store-rouge-nine" + ".vercel.app",
+  "https://" + "store-f326" + ".vercel.app"
 ]);
+
+
+
 
 module.exports = async function handler(req, res) {
   const origin = req.headers.origin || "";
