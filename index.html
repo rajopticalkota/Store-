@@ -2373,7 +2373,8 @@ footer,.store-footer{border-radius:14px}
             const status = document.getElementById('syncStatusText');
             const safeId = String(frameId || 'product').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || 'product';
             const fileName = `${safeId}-${photoIndex}-${Date.now()}.jpg`;
-            const uploadEndpoint = 'https://store-n15c5eqsz-raj-optical-kota.vercel.app/api/imagekit-auth';
+            const uploadEndpoint = '/api/imagekit-auth';
+            
 
             try {
                 if (status) status.innerText = `Preparing photo ${photoIndex}…`;
