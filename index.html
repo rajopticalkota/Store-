@@ -923,12 +923,12 @@ footer,.store-footer{border-radius:14px}
                     <button type="button" class="vision-choice-btn active" data-vision="Single Vision" onclick="chooseVisionType('Single Vision')">👓 Single Vision</button>
                     <button type="button" class="vision-choice-btn" data-vision="Bifocal" onclick="chooseVisionType('Bifocal')">👓 Bifocal</button>
                     <button type="button" class="vision-choice-btn" data-vision="Progressive" onclick="chooseVisionType('Progressive')">👓 Progressive</button>
-                    <button type="button" class="vision-choice-btn" data-vision="Zero Power" onclick="chooseVisionType('Zero Power')">💻 Zero Power Screen Lens</button>
+                    <button type="button" class="vision-choice-btn" data-vision="Zero Power" onclick="chooseVisionType('Zero Power')">💻 Zero Power / Computer / Mobile Protection</button>
                     <button type="button" class="vision-choice-btn" data-vision="Frame Only" onclick="chooseVisionType('Frame Only')">Only Frame</button>
                 </div>
                 </div>
                 <select id="selVision" onchange="syncVisionButtons(); updateLensDropdown();" style="display:none">
-                    <option value="Single Vision">Single Vision</option><option value="Bifocal">Bifocal</option><option value="Progressive">Progressive</option><option value="Zero Power">Zero Power (Computer / Mobile Protection)</option><option value="Frame Only">Frame Only (No Lenses)</option>
+                    <option value="Single Vision">Single Vision</option><option value="Bifocal">Bifocal</option><option value="Progressive">Progressive</option><option value="Zero Power">Zero Power / Computer / Mobile Protection</option><option value="Frame Only">Frame Only (No Lenses)</option>
                 </select>
             </div>
             <div class="form-group" id="lensSelectBox" style="display:none;">
@@ -3173,8 +3173,24 @@ footer,.store-footer{border-radius:14px}
             return brand ? (lenses || []).filter(lens => brand.match(lens.brand)) : (lenses || []);
         }
 
+        // Treat all customer/admin naming variants of non-prescription screen lenses
+        // as the same catalogue category so uploaded items never disappear due to label differences.
+        function normalizeLensVision(value) {
+            const key = String(value || '').trim().toLowerCase().replace(/[()\/_-]+/g, ' ').replace(/\s+/g, ' ');
+            if (/zero\s*power|mobile\s*protection|computer\s*protection|screen\s*lens|blue\s*cut.*screen/.test(key)) return 'Zero Power';
+            if (/single\s*vision/.test(key)) return 'Single Vision';
+            if (/bifocal/.test(key)) return 'Bifocal';
+            if (/progressive/.test(key)) return 'Progressive';
+            if (/frame\s*only/.test(key)) return 'Frame Only';
+            return String(value || '').trim();
+        }
+        function getLensesForVision(vision) {
+            const wanted = normalizeLensVision(vision);
+            return (storeData.lenses || []).filter(l => normalizeLensVision(l.vision) === wanted);
+        }
+
         function updateLensDropdown() {
-            const vType = document.getElementById('selVision').value;
+            const vType = normalizeLensVision(document.getElementById('selVision').value);
             syncVisionButtons();
             const box = document.getElementById('lensSelectBox');
             const powerBox = document.getElementById('eyePowerBox');
@@ -3193,7 +3209,7 @@ footer,.store-footer{border-radius:14px}
             } else {
                 box.style.display = "block";
                 powerBox.style.display = vType === "Zero Power" ? "none" : "block";
-                const matching = (storeData.lenses || []).filter(l => l.vision === vType);
+                const matching = getLensesForVision(vType);
                 if (!matching.length) {
                     sel.disabled = true;
                     sel.innerHTML = '<option value="">No lens available</option>';
@@ -3226,7 +3242,7 @@ footer,.store-footer{border-radius:14px}
             selectedLensBrand = brand || 'All Branded';
             if (selectedLensBrand !== 'All Branded' && !CUSTOMER_LENS_BRANDS.some(b => b.label === selectedLensBrand)) selectedLensBrand = 'All Branded';
             const vType = document.getElementById('selVision').value;
-            const matching = (storeData.lenses || []).filter(l => l.vision === vType);
+            const matching = getLensesForVision(vType);
             const filters = document.getElementById('lensBrandFilters');
             if (filters) {
                 filters.querySelectorAll('button[data-lens-brand]').forEach(btn => {
