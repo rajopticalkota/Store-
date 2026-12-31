@@ -1,8 +1,10 @@
 const ALLOWED_ORIGINS = new Set([
   "https://" + "rajopticalkotaa" + ".netlify.app",
   "https://" + "store-rouge-nine" + ".vercel.app",
-  "https://" + "store-f326" + ".vercel.app"
+  "https://" + "store-f326" + ".vercel.app",
+  "https://" + "rajopticalkota" + ".vercel.app"
 ]);
+
 
 
 
