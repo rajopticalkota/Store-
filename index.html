@@ -1210,7 +1210,7 @@ footer,.store-footer{border-radius:14px}
             <div id="tabContactProducts" class="admin-section">
                 <h3>💧 Contact Lens &amp; Solution — Separate Product Listing</h3>
                 <p class="meta">Contact Lens aur Lens Solution ki alag listing banayein. Contact Lens: Monthly/Yearly, colour aur 3 photos. Lens Solution: product name, bottle size (30 ml, 60 ml, 120 ml ya koi bhi size) aur 4–5 photos.</p>
-                <div class="form-group"><label>Product Category *</label><select id="clCategory" onchange="toggleContactLensFields()"><option value="Contact Lenses - Clear">Clear Contact Lenses</option><option value="Lens Solution">Lens Solution</option></select></div>
+                <input type="hidden" id="clEditingId" value=""><div class="form-group"><label>Product Category *</label><select id="clCategory" onchange="toggleContactLensFields()"><option value="Contact Lenses - Clear">Clear Contact Lenses</option><option value="Lens Solution">Lens Solution</option></select></div>
                 <div class="form-group"><label>Product Name / Brand / Model *</label><input id="clName" type="text" placeholder="e.g. Bausch + Lomb iConnect"></div>
                 <div class="row-2" id="clDurationRow">
                     <div class="form-group"><label>Usage / Pack Type *</label><select id="clDuration"><option value="Monthly">Monthly</option><option value="Yearly">Yearly</option></select></div>
@@ -1228,7 +1228,7 @@ footer,.store-footer{border-radius:14px}
                     <div class="form-group" id="clPhoto4Row" style="display:none"><label>Product Photo 4 (Solution)</label><input id="clPhoto4" type="file" accept="image/*"></div>
                     <div class="form-group" id="clPhoto5Row" style="display:none"><label>Product Photo 5 (Solution)</label><input id="clPhoto5" type="file" accept="image/*"></div>
                 </div>
-                <button id="saveContactProductBtn" class="btn-success" style="width:100%;padding:12px" onclick="saveContactProduct()">☁️ Save &amp; Publish Contact Product</button>
+                <div id="clCurrentPhotosEditor" style="margin:10px 0"></div><button id="saveContactProductBtn" class="btn-success" style="width:100%;padding:12px" onclick="saveContactProduct()">☁️ Save &amp; Publish Contact Product</button><button id="cancelContactEditBtn" type="button" class="btn-outline" style="display:none;width:100%;margin-top:7px" onclick="cancelContactProductEdit()">Cancel Edit</button>
                 <div style="margin-top:16px"><h3>Current Contact Lens &amp; Solution Products</h3><div id="adminContactProductsList"></div></div>
             </div>
             <div id="tabManageFrames" class="admin-section"><h3>Current Frames</h3><div id="adminFramesList" style="margin-top:10px;"></div></div>
@@ -1244,6 +1244,7 @@ footer,.store-footer{border-radius:14px}
                     <div class="form-group"><label>Lens Index *</label><input type="text" id="lIndex" placeholder="e.g. 1.56, 1.60, 1.67"></div>
                 </div>
                 <div class="form-group"><label>Lens Type / Features *</label><input type="text" id="lFeature" list="lensFeatureTypes" placeholder="HC, HMC, Blue Cut, Photochromic, Double Coating, Elements (enter one or more)"><datalist id="lensFeatureTypes"><option value="HC"><option value="HMC"><option value="Blue Cut"><option value="Photochromic"><option value="Double Coating"><option value="Elements"><option value="HC + HMC"><option value="HMC + Blue Cut"><option value="Photochromic + Blue Cut"><option value="Photochromic+Blue Cut"></datalist><small class="meta">Enter the available lens types for each brand. Separate multiple types with a comma or plus sign.</small></div>
+                <div class="form-group"><label>Lens Benefits / Details (Optional)</label><input type="text" id="lBenefits" placeholder="e.g. Anti-reflection, UV protection, easy cleaning"></div>
                 <div class="row-2">
                 </div>
                 <div class="row-2">
@@ -2802,7 +2803,7 @@ footer,.store-footer{border-radius:14px}
             const filtered = (storeData.frames || []).filter(f => {
                 const isCare = accessoryCats.includes(String(f.cat || '').trim().toLowerCase());
                 // All shows every published product. Frame style/size filters do not hide care products.
-                return (cat === 'All' || String(f.cat || '').trim().toLowerCase() === String(cat).trim().toLowerCase()) &&
+                return (cat === 'All' ? !isCare : String(f.cat || '').trim().toLowerCase() === String(cat).trim().toLowerCase()) &&
                 (isCare || type === 'All' || (f.type || 'Full Frame') === type) &&
                 (isCare || size === 'All' || (f.size || 'Medium') === size) &&
                 Number(f.price || 0) >= minPrice && Number(f.price || 0) <= maxPrice &&
@@ -3974,11 +3975,42 @@ async function renderCustomerOrders() {
             document.getElementById('clPhoto4Row').style.display = isContact ? 'none' : 'block';
             document.getElementById('clPhoto5Row').style.display = isContact ? 'none' : 'block';
         }
+        let editingContactProductId = null;
         function renderAdminContactProducts() {
             const host = document.getElementById('adminContactProductsList');
             if (!host) return;
-            const items = (storeData.frames || []).filter(p => ['contact lenses - clear','lens solution'].includes(String(p.cat || '').toLowerCase()));
-            host.innerHTML = items.map(p => `<div class="list-item"><div style="min-width:0;flex:1"><b>${escapeOfferText(p.model || 'Contact product')}</b><br><small>${escapeOfferText(p.cat || '')} · ${escapeOfferText(p.duration || p.packSize || 'Care product')} · ${escapeOfferText(p.color || '')}</small><br><b>₹${Number(p.price || 0).toLocaleString('en-IN')}</b><br><small>${(p.photos || []).length} photos</small></div><button class="btn-danger" onclick="deleteContactProduct('${String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')}')">Delete</button></div>`).join('') || '<p>No contact lens or solution products listed yet.</p>';
+            const items = (storeData.frames || []).filter(p => ['contact lenses - clear','lens solution'].includes(String(p.cat || '').trim().toLowerCase()));
+            host.innerHTML = items.map(p => `<div class="list-item"><div style="min-width:0;flex:1"><b>${escapeOfferText(p.model || 'Contact product')}</b><br><small>${escapeOfferText(p.cat || '')} · ${escapeOfferText(p.duration || p.packSize || 'Care product')} · ${escapeOfferText(p.color || '')}</small><br><b>₹${Number(p.price || 0).toLocaleString('en-IN')}</b><br><small>${(p.photos || []).length} photos</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn-outline" onclick="editContactProduct('${String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')}')">✏️ Edit</button><button type="button" class="btn-danger" onclick="deleteContactProduct('${String(p.id).replace(/[^a-zA-Z0-9_-]/g,'')}')">Delete</button></div></div>`).join('') || '<p>No contact lens or solution products listed yet.</p>';
+        }
+        function cancelContactProductEdit() {
+            editingContactProductId = null;
+            document.getElementById('clEditingId').value = '';
+            ['clName','clColour','clBottleSize','clPrice','clMrp','clPhoto1','clPhoto2','clPhoto3','clPhoto4','clPhoto5'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+            document.getElementById('clCategory').disabled = false;
+            document.getElementById('saveContactProductBtn').textContent = '☁️ Save & Publish Contact Product';
+            document.getElementById('cancelContactEditBtn').style.display = 'none';
+            document.getElementById('clCurrentPhotosEditor').innerHTML = '';
+            toggleContactLensFields();
+        }
+        function editContactProduct(id) {
+            const p = (storeData.frames || []).find(x => String(x.id) === String(id));
+            if (!p) return alert('Product not found. Please refresh the admin list.');
+            editingContactProductId = String(id);
+            document.getElementById('clEditingId').value = String(id);
+            document.getElementById('clCategory').value = p.cat;
+            document.getElementById('clCategory').disabled = true;
+            document.getElementById('clName').value = p.model || '';
+            document.getElementById('clColour').value = p.color || '';
+            document.getElementById('clDuration').value = p.duration || 'Monthly';
+            document.getElementById('clBottleSize').value = p.packSize || '';
+            document.getElementById('clPrice').value = p.price ?? '';
+            document.getElementById('clMrp').value = p.mrp ?? '';
+            ['clPhoto1','clPhoto2','clPhoto3','clPhoto4','clPhoto5'].forEach(id => document.getElementById(id).value='');
+            toggleContactLensFields();
+            document.getElementById('clCurrentPhotosEditor').innerHTML = `<p class="meta"><b>Current photos:</b> Upload a replacement in any slot below; empty slots keep the existing photo.</p>` + Array.from({length:5},(_,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><img src="${escapeOfferText((p.photos||[])[i]||'')}" alt="Current photo ${i+1}" style="width:54px;height:54px;object-fit:contain;border:1px solid #ddd;border-radius:7px;background:#fff"><small style="flex:1">Photo ${i+1}</small></div>`).join('');
+            document.getElementById('saveContactProductBtn').textContent = '💾 Update & Publish Changes';
+            document.getElementById('cancelContactEditBtn').style.display = 'block';
+            document.getElementById('tabContactProducts').scrollIntoView({behavior:'smooth',block:'start'});
         }
         async function deleteContactProduct(id) {
             if (!confirm('Delete this contact lens / solution listing?')) return;
@@ -3986,7 +4018,7 @@ async function renderCustomerOrders() {
             storeData.frames = before.filter(p => String(p.id) !== String(id));
             const ok = await saveCatalogData('frames');
             if (!ok) storeData.frames = before;
-            renderProducts(); renderAdminContactProducts();
+            renderProducts(); renderAdminContactProducts(); renderAdminFrames();
         }
         async function saveContactProduct() {
             const btn = document.getElementById('saveContactProductBtn');
@@ -3999,35 +4031,41 @@ async function renderCustomerOrders() {
             const colour = isContact ? document.getElementById('clColour').value.trim() : 'Lens Care';
             const duration = isContact ? document.getElementById('clDuration').value : '';
             const packSize = !isContact ? document.getElementById('clBottleSize').value.trim() : '';
-            const files = (isContact ? [1,2,3] : [1,2,3,4,5]).map(i => document.getElementById('clPhoto'+i).files[0]).filter(Boolean);
-            if (!model || !Number.isFinite(price) || price <= 0 || !files.length || !document.getElementById('clPhoto1').files[0]) { alert('Product name, valid price and main photo are required.'); return; }
+            const editing = editingContactProductId ? (storeData.frames || []).find(p => String(p.id) === String(editingContactProductId)) : null;
+            const photoIds = isContact ? [1,2,3] : [1,2,3,4,5];
+            const chosenFiles = photoIds.map(i => document.getElementById('clPhoto'+i).files[0] || null);
+            const files = chosenFiles.filter(Boolean);
+            if (!model || !Number.isFinite(price) || price <= 0 || (!editing && !chosenFiles[0])) { alert('Product name, valid price and main photo are required.'); return; }
             if (isContact && !colour) { alert('Please enter contact lens colour.'); return; }
             if (!isContact && !packSize) { alert('Please enter solution bottle size, e.g. 30 ml, 60 ml or 120 ml.'); return; }
-            if (!isContact && files.length < 4) { alert('Please upload at least 4 solution photos (you can upload up to 5).'); return; }
+            if (!editing && !isContact && files.length < 4) { alert('Please upload at least 4 solution photos (you can upload up to 5).'); return; }
             btn.disabled = true;
             const original = (storeData.frames || []).slice();
-            const id = `contact-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+            const id = editing ? String(editing.id) : `contact-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
             try {
-                const photos = [];
-                for (let i=0;i<files.length;i++) {
-                    btn.textContent = `Uploading photo ${i+1}/${files.length}…`;
-                    photos.push(await uploadProductPhotoToStorage(files[i], id, i+1));
+                const photos = (editing && Array.isArray(editing.photos) ? [...editing.photos] : []);
+                for (let slot=0; slot<photoIds.length; slot++) {
+                    const file = chosenFiles[slot];
+                    if (!file) continue;
+                    btn.textContent = `Uploading photo ${slot+1}/${photoIds.length}…`;
+                    const uploaded = await uploadProductPhotoToStorage(file, id, slot+1);
+                    photos[slot] = uploaded;
                 }
-                const product = { id, model, color: colour, price, mrp: mrpRaw ? Number(mrpRaw) : null, size:'', type: duration || packSize || 'Contact Product', cat, duration, packSize, photos, video:'', videoPath:'', productKind:'contact-care' };
-                storeData.frames = [product, ...original];
+                const product = { ...(editing || {}), id, model, color: colour, price, mrp: mrpRaw ? Number(mrpRaw) : null, size:'', type: duration || packSize || 'Contact Product', cat, duration, packSize, photos: photos.filter(Boolean), video: editing?.video || '', videoPath: editing?.videoPath || '', productKind:'contact-care' };
+                storeData.frames = editing ? original.map(p => String(p.id) === id ? product : p) : [product, ...original];
                 btn.textContent = 'Publishing listing…';
                 const ok = await saveCatalogData('frames');
                 if (!ok) { storeData.frames = original; throw new Error('Could not publish. Please check Firebase permissions and retry.'); }
-                renderProducts(); renderAdminContactProducts();
-                ['clName','clColour','clBottleSize','clPrice','clMrp','clPhoto1','clPhoto2','clPhoto3','clPhoto4','clPhoto5'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
-                alert('Contact lens / solution product published successfully. It is now saved in the live catalogue.');
+                renderProducts(); renderAdminContactProducts(); renderAdminFrames();
+                cancelContactProductEdit();
+                alert(editing ? 'Contact product updated and published.' : 'Contact lens / solution product published successfully.');
             } catch (e) { storeData.frames = original; alert(e.message || 'Unable to publish this product.'); }
-            finally { btn.disabled = false; btn.textContent = '☁️ Save & Publish Contact Product'; }
+            finally { btn.disabled = false; if (!editingContactProductId) btn.textContent = '☁️ Save & Publish Contact Product'; }
         }
 
         function renderAdminFrames() {
             const list = document.getElementById('adminFramesList');
-            list.innerHTML = (storeData.frames || []).map((f, index) => `<div class="list-item"><div style="min-width:0;flex:1"><strong>${escapeOfferText(f.model || 'Unnamed frame')}</strong><br><small>${escapeOfferText(f.color || '')} · ${escapeOfferText(f.cat || 'Men')} · ${escapeOfferText(f.type || 'Full Frame')} · ${escapeOfferText(f.size || 'Medium')}</small><br><b>₹${Number(f.price || 0).toLocaleString('en-IN')}</b>${f.mrp ? ` <small>MRP ₹${Number(f.mrp).toLocaleString('en-IN')}</small>` : ''}<br><small>${(f.photos || []).length} photos · ${f.video ? 'Video added' : 'No video'}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-outline" style="touch-action:manipulation;min-height:42px;" onclick="event.preventDefault();event.stopPropagation();editFrameAt(${index});">✏️ Edit</button><button type="button" class="btn-danger" style="touch-action:manipulation;min-height:42px;" onclick="event.preventDefault();event.stopPropagation();deleteFrameAt(${index});">Delete</button></div></div>`).join('') || '<p>No frames added yet.</p>';
+            list.innerHTML = (storeData.frames || []).map((f, index) => ({f,index})).filter(({f}) => !['contact lenses - clear','lens solution'].includes(String(f.cat || '').trim().toLowerCase())).map(({f,index}) => `<div class="list-item"><div style="min-width:0;flex:1"><strong>${escapeOfferText(f.model || 'Unnamed frame')}</strong><br><small>${escapeOfferText(f.color || '')} · ${escapeOfferText(f.cat || 'Men')} · ${escapeOfferText(f.type || 'Full Frame')} · ${escapeOfferText(f.size || 'Medium')}</small><br><b>₹${Number(f.price || 0).toLocaleString('en-IN')}</b>${f.mrp ? ` <small>MRP ₹${Number(f.mrp).toLocaleString('en-IN')}</small>` : ''}<br><small>${(f.photos || []).length} photos · ${f.video ? 'Video added' : 'No video'}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn-outline" style="touch-action:manipulation;min-height:42px;" onclick="event.preventDefault();event.stopPropagation();editFrameAt(${index});">✏️ Edit</button><button type="button" class="btn-danger" style="touch-action:manipulation;min-height:42px;" onclick="event.preventDefault();event.stopPropagation();deleteFrameAt(${index});">Delete</button></div></div>`).join('') || '<p>No frames added yet.</p>';
         }
         function renderFramePhotoEditor(photos) {
             const host = document.getElementById('editFrameCurrentPhotos');
@@ -4176,7 +4214,7 @@ async function renderCustomerOrders() {
         let editingLensId = null;
         function cancelLensEdit() {
             editingLensId = null;
-            ['lName','lIndex','lFeature','lBenefits','lPrice','lMrp','lImg'].forEach(id => { const el=document.getElementById(id); if(el.type==='file') el.value=''; else el.value=''; });
+            ['lName','lIndex','lFeature','lBenefits','lPrice','lMrp','lImg'].forEach(id => { const el=document.getElementById(id); if(!el) return; el.value=''; });
             document.getElementById('saveLensBtn').innerText = '+ Add Lens Option';
             renderLensPhotoEditor([]);
             document.getElementById('lImg').disabled = false;
@@ -4199,6 +4237,7 @@ async function renderCustomerOrders() {
         function editLens(id) {
             const lens = (storeData.lenses || []).find((l, i) => String(l.id) === String(id) || id === `__index_${i}`);
             if (!lens) return alert('Lens not found.');
+            if (lens.id === undefined || lens.id === null || lens.id === '') lens.id = `legacy-lens-${(storeData.lenses || []).indexOf(lens)}`;
             editingLensId = lens.id;
             const brandSelect = document.getElementById('lBrand');
             if (lens.brand && !Array.from(brandSelect.options).some(o => o.value === lens.brand)) brandSelect.add(new Option(lens.brand, lens.brand));
@@ -4207,7 +4246,7 @@ async function renderCustomerOrders() {
             document.getElementById('lName').value = lens.name || '';
             document.getElementById('lIndex').value = lens.index || '';
             document.getElementById('lFeature').value = lens.feature || '';
-            document.getElementById('lBenefits').value = lens.benefits || '';
+            if (document.getElementById('lBenefits')) document.getElementById('lBenefits').value = lens.benefits || '';
             document.getElementById('lPrice').value = lens.price ?? '';
             document.getElementById('lMrp').value = lens.mrp ?? '';
             document.getElementById('lImg').value = '';
@@ -4231,7 +4270,7 @@ async function renderCustomerOrders() {
             const name = document.getElementById('lName').value.trim();
             const index = document.getElementById('lIndex').value.trim();
             const feature = document.getElementById('lFeature').value.trim();
-            const benefits = document.getElementById('lBenefits').value.trim();
+            const benefits = (document.getElementById('lBenefits')?.value || '').trim();
             const priceText = document.getElementById('lPrice').value;
             const price = Number(priceText);
             const mrpText = document.getElementById('lMrp').value.trim();
@@ -4273,10 +4312,13 @@ async function renderCustomerOrders() {
             }
             renderAdminLenses();
             renderProducts();
+            } catch (error) {
+                console.error('Lens save/edit failed:', error);
+                alert('Lens save/update nahi ho paya: ' + (error?.message || 'Please check connection and try again.'));
             } finally {
                 lensSaveInProgress = false;
                 btn.disabled = false;
-                btn.innerText = originalButtonText;
+                btn.innerText = editingLensId !== null ? 'Save Lens Changes' : '+ Add Lens Option';
             }
         }
 
