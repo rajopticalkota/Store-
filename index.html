@@ -245,6 +245,12 @@
 .lens-brand-line{align-items:center;gap:9px}.lens-brand{font-size:14px;color:#10294c}.lens-name{font-size:12px;line-height:1.35;color:#64748b}.lens-price{font-size:20px;color:#087443}.lens-chip{background:#edf3fa;color:#35516e;border:1px solid #e1eaf4}.lens-details{border-top:1px solid #e7edf5}.lens-select-btn{border-radius:10px;background:linear-gradient(100deg,#123b70,#176b91);font-weight:800;min-height:40px}.lens-option-card.selected .lens-select-btn{background:linear-gradient(100deg,#087443,#15945d)}
 @media(max-width:380px){.vip-lens-heading{padding:11px}.vip-lens-heading strong{font-size:14px}.vip-lens-seal{font-size:8px;padding:5px 7px}.lens-brand-filter{gap:6px}.lens-brand-filter button{padding:7px;min-height:52px;font-size:11px}.lens-brand-filter .brand-filter-logo{width:29px;height:29px;flex-basis:29px}}
 
+
+        .quick-lens-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 10px}
+        .quick-lens-choices button{border:1px solid #b9d5e8;background:#f3faff;color:#123b70;border-radius:10px;padding:10px 8px;font-size:12px;font-weight:800;line-height:1.35;min-height:48px}
+        .quick-lens-choices button:active{transform:scale(.99)}
+        .quick-lens-choices small{display:block;font-size:10px;font-weight:500;color:#52677c;margin-top:2px}
+        @media(max-width:360px){.quick-lens-choices{grid-template-columns:1fr}}
 </style>
 <style id="compactServiceLayout">
 /* Restore normal page scrolling; keep service information compact. */
@@ -926,6 +932,7 @@ footer,.store-footer{border-radius:14px}
                     <button type="button" class="vision-choice-btn" data-vision="Zero Power" onclick="chooseVisionType('Zero Power')">💻 Zero Power / Computer / Mobile Protection</button>
                     <button type="button" class="vision-choice-btn" data-vision="Frame Only" onclick="chooseVisionType('Frame Only')">Only Frame</button>
                 </div>
+                <div id="quickLensChoices" class="quick-lens-choices" aria-label="Quick lens choices" style="display:none"></div>
                 </div>
                 <select id="selVision" onchange="syncVisionButtons(); updateLensDropdown();" style="display:none">
                     <option value="Single Vision">Single Vision</option><option value="Bifocal">Bifocal</option><option value="Progressive">Progressive</option><option value="Zero Power">Zero Power / Computer / Mobile Protection</option><option value="Frame Only">Frame Only (No Lenses)</option>
@@ -3189,6 +3196,33 @@ footer,.store-footer{border-radius:14px}
             return (storeData.lenses || []).filter(l => normalizeLensVision(l.vision) === wanted);
         }
 
+        // Quick choices are shortcuts into the existing catalogue; the branded catalogue itself is untouched.
+        function renderQuickLensChoices() {
+            const host = document.getElementById('quickLensChoices');
+            if (!host) return;
+            const offer = getLensesForVision('Single Vision').find(l => Number(l.price) === 349);
+            host.style.display = 'grid';
+            host.innerHTML = `
+                <button type="button" onclick="chooseQuickLens('Zero Power')">💻 Zero Power / Mobile Protection<small>बिना prescription के</small></button>
+                ${offer ? `<button type="button" onclick="chooseQuickLens('Single Vision', ${Number(offer.id)})">🎉 ₹349 Blue Cut Power Offer<small>अपनी दोनों आंखों की power भरें</small></button>` : ''}
+            `;
+        }
+        function chooseQuickLens(type, lensId) {
+            chooseVisionType(type);
+            if (lensId != null) {
+                const sel = document.getElementById('selLens');
+                if (sel && Array.from(sel.options).some(o => Number(o.value) === Number(lensId))) {
+                    sel.value = String(lensId);
+                    selectedLensBrand = 'All Branded';
+                    renderCustomerLensCards(getLensesForVision(type));
+                    highlightSelectedLens();
+                    calculateTotal();
+                }
+            }
+            const next = document.getElementById(type === 'Zero Power' ? 'lensSelectBox' : 'eyePowerBox');
+            if (next) next.scrollIntoView({behavior:'smooth', block:'start'});
+        }
+
         function updateLensDropdown() {
             const vType = normalizeLensVision(document.getElementById('selVision').value);
             syncVisionButtons();
@@ -3198,6 +3232,8 @@ footer,.store-footer{border-radius:14px}
             const cards = document.getElementById('lensCards');
             const brandFilters = document.getElementById('lensBrandFilters');
 
+            const quickChoices = document.getElementById('quickLensChoices');
+            if (quickChoices) quickChoices.style.display = vType === 'Frame Only' ? 'none' : 'grid';
             if (vType === "Frame Only") {
                 box.style.display = "none";
                 powerBox.style.display = "none";
@@ -3207,6 +3243,7 @@ footer,.store-footer{border-radius:14px}
                 if (brandFilters) brandFilters.innerHTML = "";
                 selectedLensBrand = 'All Branded';
             } else {
+                renderQuickLensChoices();
                 box.style.display = "block";
                 powerBox.style.display = vType === "Zero Power" ? "none" : "block";
                 const matching = getLensesForVision(vType);
@@ -3506,6 +3543,50 @@ footer,.store-footer{border-radius:14px}
                 change(o);
             });
         }
+        // Admin new-order alert: remember the last orders acknowledged by this admin browser.
+        let adminOrderAudioContext = null;
+        function playAdminNewOrderTone() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!adminOrderAudioContext) adminOrderAudioContext = new AudioCtx();
+                const ctx = adminOrderAudioContext;
+                const startTone = () => {
+                    const base = ctx.currentTime + 0.04;
+                    [784, 988, 1175].forEach((hz, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        const at = base + i * 0.19;
+                        osc.type = 'sine'; osc.frequency.setValueAtTime(hz, at);
+                        gain.gain.setValueAtTime(0.0001, at);
+                        gain.gain.exponentialRampToValueAtTime(0.16, at + 0.025);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.15);
+                        osc.connect(gain); gain.connect(ctx.destination);
+                        osc.start(at); osc.stop(at + 0.17);
+                    });
+                };
+                if (ctx.state === 'suspended') ctx.resume().then(startTone).catch(()=>{});
+                else startTone();
+            } catch (e) { console.warn('Admin order sound unavailable', e); }
+        }
+        function checkForAdminNewOrders(orders) {
+            if (document.getElementById('adminModal')?.style.display !== 'block') return;
+            const ids = (orders || []).map(o => String(o.orderId || '')).filter(Boolean);
+            const key = 'rok_admin_seen_order_ids_v1';
+            let previous = null;
+            try { previous = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+            if (!Array.isArray(previous)) {
+                try { localStorage.setItem(key, JSON.stringify(ids)); } catch (e) {}
+                return;
+            }
+            const old = new Set(previous);
+            const fresh = ids.filter(id => !old.has(id));
+            if (fresh.length) {
+                playAdminNewOrderTone();
+                try { localStorage.setItem(key, JSON.stringify(ids)); } catch (e) {}
+                if (document.getElementById('tabOrders')?.classList.contains('active')) renderAdminOrders();
+            }
+        }
         let orderStream=null;
         function startOrderSync() {
             if(!('EventSource' in window)||orderStream) return;
@@ -3514,6 +3595,7 @@ footer,.store-footer{border-radius:14px}
                 try {
                     const raw=await fetchFirebaseChild('orders');
                     storeData.orders=raw?(Array.isArray(raw)?raw.filter(Boolean):Object.values(raw).filter(Boolean)):[];
+                    checkForAdminNewOrders(storeData.orders);
                     if(document.getElementById('tabOrders')?.classList.contains('active')) renderAdminOrders();
                     if(document.getElementById('ordersModal')?.style.display==='block') renderCustomerOrders();
                 } catch(e){console.warn('Order sync unavailable',e);}
@@ -3613,7 +3695,43 @@ footer,.store-footer{border-radius:14px}
             if (payment) payment.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
+        // Short, pleasant confirmation chime. Audio is unlocked directly from the customer's tap.
+        function unlockOrderSuccessAudio() {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            const ctx = new AudioCtx();
+            const resumePromise = ctx.resume ? ctx.resume() : Promise.resolve();
+            return { ctx, resumePromise };
+          } catch (e) { return null; }
+        }
+        function playOrderSuccessTone(audioHandle) {
+          try {
+            if (!audioHandle || !audioHandle.ctx) return;
+            const ctx = audioHandle.ctx;
+            const play = () => {
+              const now = ctx.currentTime + 0.03;
+              // A short three-note chime, not a loud or repeating ringtone.
+              [659.25, 783.99, 987.77].forEach((frequency, index) => {
+                const start = now + index * 0.16;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, start);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(start); osc.stop(start + 0.34);
+              });
+              setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1100);
+            };
+            Promise.resolve(audioHandle.resumePromise).then(play).catch(() => {});
+          } catch (e) {}
+        }
+
         async function placeOrder() {
+  const orderAudioHandle = unlockOrderSuccessAudio();
   const btn = document.getElementById('confirmOrderBtn');
   if (orderSubmissionInProgress || orderSubmittedForCurrentSelection) return;
   const name = document.getElementById('custName').value.trim();
@@ -3680,6 +3798,7 @@ footer,.store-footer{border-radius:14px}
 
   orderSubmittedForCurrentSelection = true;
   orderSubmissionInProgress = false;
+  playOrderSuccessTone(orderAudioHandle);
 
   const copyInfo = `Raj Optical Kota Order\nOrder ID: ${order.orderId}\nTracking Code: ${order.trackingCode}\nMobile: ${phone}`;
   const modalBox = document.querySelector('#buyModal .modal-content');
@@ -3868,7 +3987,10 @@ async function renderCustomerOrders() {
             if (pass === null) return;
             if (String(pass) !== String(storeData.pass ?? '2026')) { alert('❌ Incorrect password.'); return; }
             openModal('adminModal');
-            try { await ensureFullStoreLoaded(); }
+            try {
+                await ensureFullStoreLoaded();
+                checkForAdminNewOrders(storeData.orders || []);
+            }
             catch (e) {
                 recordAdminDiagnostic('Admin data load', e);
                 alert('Admin data load nahi ho paya. Admin Panel ke System Test & Errors section mein details dekhein.');
