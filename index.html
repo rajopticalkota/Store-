@@ -920,27 +920,26 @@ footer,.store-footer{border-radius:14px}
                 <label>आप क्या लेना चाहते हैं?</label>
                 <div class="purchase-mode-grid" role="group" aria-label="Choose frame and lens">
                     <button type="button" id="modeFrameLens" class="purchase-mode-btn active" onclick="choosePurchaseMode('withLens')">👓 फ्रेम + लेंस</button>
-                    <button type="button" id="modeFrameOnly" class="purchase-mode-btn" onclick="choosePurchaseMode('frameOnly')">🕶️ सिर्फ फ्रेम</button>
+                    <button type="button" id="modeFrameOnly" class="purchase-mode-btn" onclick="choosePurchaseMode('frameOnly')">🕶️ Only Frame (बिना लेंस)</button>
                 </div>
-                <p class="purchase-mode-help">फ्रेम के साथ चश्मे का लेंस चाहिए तो पहला विकल्प चुनें। बिना लेंस के सिर्फ फ्रेम चाहिए तो दूसरा।</p>
+                <p class="purchase-mode-help">फ्रेम के साथ चश्मे का लेंस चाहिए तो पहला विकल्प चुनें। बिना लेंस के केवल फ्रेम खरीदने के लिए Only Frame चुनें।</p>
                 <div id="visionTypeSection">
                 <label>लेंस का प्रकार चुनें:</label>
                 <div class="vision-choice-grid" id="visionChoiceGrid">
                     <button type="button" class="vision-choice-btn active" data-vision="Single Vision" onclick="chooseVisionType('Single Vision')">👓 Single Vision</button>
                     <button type="button" class="vision-choice-btn" data-vision="Bifocal" onclick="chooseVisionType('Bifocal')">👓 Bifocal</button>
                     <button type="button" class="vision-choice-btn" data-vision="Progressive" onclick="chooseVisionType('Progressive')">👓 Progressive</button>
-                    <button type="button" class="vision-choice-btn" data-vision="Zero Power" onclick="chooseVisionType('Zero Power')">💻 Zero Power / Computer / Mobile Protection</button>
-                    <button type="button" class="vision-choice-btn" data-vision="Frame Only" onclick="chooseVisionType('Frame Only')">Only Frame</button>
+                    <button type="button" class="vision-choice-btn" data-vision="Frame Only" onclick="chooseVisionType('Frame Only')">🕶️ Only Frame</button>
                 </div>
                 <div id="quickLensChoices" class="quick-lens-choices" aria-label="Quick lens choices" style="display:none"></div>
                 </div>
                 <select id="selVision" onchange="syncVisionButtons(); updateLensDropdown();" style="display:none">
-                    <option value="Single Vision">Single Vision</option><option value="Bifocal">Bifocal</option><option value="Progressive">Progressive</option><option value="Zero Power">Zero Power / Computer / Mobile Protection</option><option value="Frame Only">Frame Only (No Lenses)</option>
+                    <option value="Single Vision">Single Vision</option><option value="Bifocal">Bifocal</option><option value="Progressive">Progressive</option><option value="Zero Power">Zero Power / Computer / Mobile Protection</option><option value="Frame Only">Only Frame (No Lenses)</option>
                 </select>
             </div>
             <div class="form-group" id="lensSelectBox" style="display:none;">
                 <select id="selLens" onchange="calculateTotal()" style="display:none;"></select>
-                <div class="vip-lens-heading"><div><strong>Raj Optical · VIP Lens Price List</strong><small>Premium & International Lens Brands · Single Vision · Bifocal · Progressive</small></div><span class="vip-lens-seal">VIP COLLECTION</span></div><div class="lens-brand-heading">Choose Your Lens Brand</div>
+                <div class="vip-lens-heading"><div><strong>Raj Optical · VIP Lens Price List</strong><small>Branded collection and special offer lenses</small></div><span class="vip-lens-seal">VIP COLLECTION</span></div><div class="lens-brand-filter" id="lensCatalogueFilters"><button type="button" class="active" data-catalogue="branded" onclick="chooseLensCatalogue('branded')">🏷️ Branded Lenses</button><button type="button" data-catalogue="offer" onclick="chooseLensCatalogue('offer')">🎉 Offer Lenses</button></div><div id="offerVisionFilters" class="lens-brand-filter" aria-label="Offer lens type" style="display:none;margin-top:8px;"><button type="button" class="active" data-offer-vision="Single Vision" onclick="chooseOfferVision('Single Vision')">Single Vision</button><button type="button" data-offer-vision="Bifocal" onclick="chooseOfferVision('Bifocal')">Bifocal</button><button type="button" data-offer-vision="Progressive" onclick="chooseOfferVision('Progressive')">Progressive</button><button type="button" data-offer-vision="Zero Power" onclick="chooseOfferVision('Zero Power')">💻 Zero Power (Computer + Mobile)</button></div><div class="lens-brand-heading" id="lensBrandHeading">Choose Your Lens Brand</div>
                 <div id="lensBrandFilters" class="lens-brand-filter" aria-label="Choose lens brand"></div>
                 <div id="lensCards" class="lens-card-grid" aria-live="polite"></div>
                 <div id="lensPreviewBox" style="margin-top:8px; font-size:11px; color:#1e40af;"></div>
@@ -1242,6 +1241,7 @@ footer,.store-footer{border-radius:14px}
 
             <div id="tabLenses" class="admin-section">
                 <h3>Manage Lens Options</h3>
+                <div class="form-group"><label>Lens Catalogue *</label><select id="lCatalogue"><option value="branded">🏷️ Branded Lenses</option><option value="offer">🎉 Offer Lenses</option></select><small class="meta">Offer catalogue is separate from branded catalogue. Zero Power includes both Computer and Mobile Protection.</small></div>
                 <div class="row-2" style="margin-top:10px;">
                     <div class="form-group"><label>Lens Brand *</label><select id="lBrand"><option value="Essilor Crizal">Essilor Crizal</option><option value="AR Smart Blue Cut">AR Smart</option><option value="Zeiss">Zeiss</option><option value="Raj Optical Special">Raj Optical Special</option><option value="Generic Zero Power">Generic Zero Power</option><option value="Computer Protection">Computer Protection</option></select></div>
                     <div class="form-group"><label>Vision Type *</label><select id="lVision"><option value="Single Vision">Single Vision</option><option value="Bifocal">Bifocal</option><option value="Progressive">Progressive</option><option value="Zero Power">Zero Power (Computer / Mobile)</option></select></div>
@@ -2444,30 +2444,25 @@ footer,.store-footer{border-radius:14px}
                 reader.onload = (e) => {
                     const img = new Image();
                     img.onerror = () => reject(new Error('Unable to open the photo format. Please use JPG or PNG.'));
-                    img.onload = () => {
+                    img.onload = async () => {
                         const canvas = document.createElement('canvas');
-                        // Balanced catalogue size: much faster uploads on mobile networks.
-                        const MAX_SIDE = 1400;
+                        const MAX_SIDE = 1200;
                         const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
                         canvas.width = Math.max(1, Math.round(img.width * scale));
                         canvas.height = Math.max(1, Math.round(img.height * scale));
                         const ctx = canvas.getContext('2d', { alpha: false });
-                        if (!ctx) { reject(new Error('Photo processing is not supported in this browser.')); return; }
-                        ctx.imageSmoothingEnabled = true;
-                        ctx.imageSmoothingQuality = 'high';
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        if (!ctx) return reject(new Error('Photo processing is not supported in this browser.'));
+                        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+                        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        // Lower quality only as much as needed to keep each photo lightweight.
-                        let data = canvas.toDataURL('image/jpeg', 0.78);
-                        if (data.length > 650000) data = canvas.toDataURL('image/jpeg', 0.68);
-                        if (data.length > 900000) data = canvas.toDataURL('image/jpeg', 0.58);
-                        canvas.width = 1; canvas.height = 1;
-                        if (!data || data.length > 1200000) {
-                            reject(new Error('This photo is unusually large. Please crop it or choose a smaller photo.'));
-                            return;
-                        }
-                        resolve(data);
+                        try {
+                            const blob = await new Promise(resolveBlob => canvas.toBlob(resolveBlob, 'image/jpeg', 0.72));
+                            if (!blob) throw new Error('Photo compression failed.');
+                            const out = new FileReader();
+                            out.onerror = () => reject(new Error('Unable to prepare compressed photo.'));
+                            out.onload = () => { const data = out.result; canvas.width = 1; canvas.height = 1; if (!data || data.length > 1100000) reject(new Error('Photo is too large after compression. Please crop it and retry.')); else resolve(data); };
+                            out.readAsDataURL(blob);
+                        } catch (err) { reject(err); }
                     };
                     img.src = e.target.result;
                 };
@@ -3191,9 +3186,27 @@ footer,.store-footer{border-radius:14px}
             if (/frame\s*only/.test(key)) return 'Frame Only';
             return String(value || '').trim();
         }
+        let selectedLensCatalogue = 'branded';
+        let selectedOfferVision = 'Single Vision';
         function getLensesForVision(vision) {
-            const wanted = normalizeLensVision(vision);
-            return (storeData.lenses || []).filter(l => normalizeLensVision(l.vision) === wanted);
+            const wanted = normalizeLensVision(selectedLensCatalogue === 'offer' ? selectedOfferVision : vision);
+            return (storeData.lenses || []).filter(l => normalizeLensVision(l.vision) === wanted && (l.catalogue || 'branded') === selectedLensCatalogue);
+        }
+        function chooseOfferVision(vision) {
+            selectedOfferVision = normalizeLensVision(vision);
+            document.querySelectorAll('#offerVisionFilters [data-offer-vision]').forEach(b => b.classList.toggle('active', b.dataset.offerVision === selectedOfferVision));
+            selectedLensBrand = 'All Branded';
+            updateLensDropdown();
+        }
+        function chooseLensCatalogue(catalogue) {
+            selectedLensCatalogue = catalogue === 'offer' ? 'offer' : 'branded';
+            document.querySelectorAll('#lensCatalogueFilters [data-catalogue]').forEach(b => b.classList.toggle('active', b.dataset.catalogue === selectedLensCatalogue));
+            const heading = document.getElementById('lensBrandHeading');
+            if (heading) heading.textContent = selectedLensCatalogue === 'offer' ? '🎉 Choose Your Offer Lens' : 'Choose Your Lens Brand';
+            const offerFilters = document.getElementById('offerVisionFilters');
+            if (offerFilters) offerFilters.style.display = selectedLensCatalogue === 'offer' ? 'flex' : 'none';
+            selectedLensBrand = 'All Branded';
+            updateLensDropdown();
         }
 
         // Quick choices are shortcuts into the existing catalogue; the branded catalogue itself is untouched.
@@ -3224,7 +3237,8 @@ footer,.store-footer{border-radius:14px}
         }
 
         function updateLensDropdown() {
-            const vType = normalizeLensVision(document.getElementById('selVision').value);
+            const vType = normalizeLensVision(selectedLensCatalogue === 'offer' ? selectedOfferVision : document.getElementById('selVision').value);
+            if (selectedLensCatalogue === 'offer') document.getElementById('selVision').value = vType;
             syncVisionButtons();
             const box = document.getElementById('lensSelectBox');
             const powerBox = document.getElementById('eyePowerBox');
@@ -3247,6 +3261,7 @@ footer,.store-footer{border-radius:14px}
                 box.style.display = "block";
                 powerBox.style.display = vType === "Zero Power" ? "none" : "block";
                 const matching = getLensesForVision(vType);
+                if (brandFilters) brandFilters.style.display = selectedLensCatalogue === 'offer' ? 'none' : 'grid';
                 if (!matching.length) {
                     sel.disabled = true;
                     sel.innerHTML = '<option value="">No lens available</option>';
@@ -4059,13 +4074,11 @@ async function renderCustomerOrders() {
                     const v = variants[i];
                     btn.innerText = `⏳ Preparing ${v.color} photos (${i+1}/${variants.length})…`;
                     const productId = `${Date.now()}-${i}-${Math.random().toString(36).slice(2,7)}`;
-                    const photos = [];
                     const photoFiles = v.files.slice(0, 5);
-                    for (let photoIndex = 0; photoIndex < photoFiles.length; photoIndex++) {
-                        btn.innerText = `☁️ Uploading ${v.color} photo ${photoIndex + 1}/${photoFiles.length}…`;
-                        const photoUrl = await uploadProductPhotoToStorage(photoFiles[photoIndex], productId, photoIndex + 1);
-                        if (photoUrl) photos.push(photoUrl);
-                    }
+                    btn.innerText = `☁️ Uploading ${v.color} photos together (${photoFiles.length})…`;
+                    // Upload photos concurrently to reduce total waiting time on mobile networks.
+                    const photoResults = await Promise.all(photoFiles.map((file, photoIndex) => uploadProductPhotoToStorage(file, productId, photoIndex + 1)));
+                    const photos = photoResults.filter(Boolean);
                     if (!photos.length) throw new Error(`No photos were uploaded for ${v.color}. Please choose a clear product photo and retry.`);
                     let video = '', videoPath = '';
                     if (i===0 && vidFile) {
@@ -4352,6 +4365,7 @@ async function renderCustomerOrders() {
         let editingLensId = null;
         function cancelLensEdit() {
             editingLensId = null;
+            document.getElementById('lCatalogue').value = 'branded';
             ['lName','lIndex','lFeature','lBenefits','lPrice','lMrp','lImg'].forEach(id => { const el=document.getElementById(id); if(!el) return; el.value=''; });
             document.getElementById('saveLensBtn').innerText = '+ Add Lens Option';
             renderLensPhotoEditor([]);
@@ -4377,6 +4391,7 @@ async function renderCustomerOrders() {
             if (!lens) return alert('Lens not found.');
             if (lens.id === undefined || lens.id === null || lens.id === '') lens.id = `legacy-lens-${(storeData.lenses || []).indexOf(lens)}`;
             editingLensId = lens.id;
+            document.getElementById('lCatalogue').value = lens.catalogue || 'branded';
             const brandSelect = document.getElementById('lBrand');
             if (lens.brand && !Array.from(brandSelect.options).some(o => o.value === lens.brand)) brandSelect.add(new Option(lens.brand, lens.brand));
             brandSelect.value = lens.brand || 'Raj Optical Special';
@@ -4403,6 +4418,7 @@ async function renderCustomerOrders() {
             const originalButtonText = btn.innerText;
             btn.innerText = '⏳ Saving lens…';
             try {
+            const catalogue = document.getElementById('lCatalogue').value === 'offer' ? 'offer' : 'branded';
             const brand = document.getElementById('lBrand').value;
             const vision = document.getElementById('lVision').value;
             const name = document.getElementById('lName').value.trim();
@@ -4416,11 +4432,9 @@ async function renderCustomerOrders() {
             if (mrp !== null && (!Number.isFinite(mrp) || mrp <= price)) return alert('MRP must be greater than the Offer Price to show a discount.');
             if ((!index && vision !== 'Zero Power') || !feature || priceText === '' || !Number.isFinite(price) || price < 0) return alert('Please enter lens features and a valid price. A lens index is also required for prescription lenses.');
             const files = Array.from(document.getElementById('lImg').files || []);
-            const uploadedExtraPhotos = [];
-            for (let photoIndex=0; photoIndex<Math.min(files.length,5); photoIndex++) {
-                btn.innerText = `☁️ Uploading lens photo ${photoIndex+1}/${Math.min(files.length,5)}…`;
-                uploadedExtraPhotos.push(await uploadProductPhotoToStorage(files[photoIndex], `lens-${Date.now()}`, photoIndex+1));
-            }
+            btn.innerText = `☁️ Uploading ${Math.min(files.length,5)} lens photo(s)…`;
+            const lensUploadId = `lens-${Date.now()}`;
+            const uploadedExtraPhotos = await Promise.all(files.slice(0,5).map((file, photoIndex) => uploadProductPhotoToStorage(file, lensUploadId, photoIndex+1)));
             const img = uploadedExtraPhotos[0] || '';
             if (!storeData.lenses) storeData.lenses = [];
             if (editingLensId !== null) {
@@ -4428,21 +4442,20 @@ async function renderCustomerOrders() {
                 if (!lens) return alert('Lens not found. Please refresh and try again.');
                 const previous = { ...lens };
                 const oldLensPhotos = [...(lens.photos || (lens.img ? [lens.img] : []))];
-                const nextLensPhotos = [];
-                for (let photoIndex=0; photoIndex<5; photoIndex++) {
+                const nextLensPhotos = await Promise.all(Array.from({length:5}, async (_, photoIndex) => {
                     const input=document.getElementById(`lensPhotoSlot${photoIndex}`);
                     const remove=document.getElementById(`lensPhotoRemove${photoIndex}`);
-                    if (remove && remove.checked) continue;
-                    if (input && input.files && input.files[0]) nextLensPhotos[photoIndex]=await uploadProductPhotoToStorage(input.files[0], `lens-${editingLensId}`, photoIndex + 1);
-                    else if (oldLensPhotos[photoIndex]) nextLensPhotos[photoIndex]=oldLensPhotos[photoIndex];
-                }
+                    if (remove && remove.checked) return '';
+                    if (input && input.files && input.files[0]) return uploadProductPhotoToStorage(input.files[0], `lens-${editingLensId}`, photoIndex + 1);
+                    return oldLensPhotos[photoIndex] || '';
+                }));
                 const cleanLensPhotos=nextLensPhotos.filter(Boolean);
-                Object.assign(lens, { brand, vision, name, index, feature, benefits, price, mrp, photos:cleanLensPhotos, img:cleanLensPhotos[0] || '' });
+                Object.assign(lens, { catalogue, brand, vision, name, index, feature, benefits, price, mrp, photos:cleanLensPhotos, img:cleanLensPhotos[0] || '' });
                 if (!(await saveCatalogData("lenses"))) { Object.assign(lens, previous); return renderAdminLenses(); }
                 cancelLensEdit();
                 alert('Lens details and price updated successfully.');
             } else {
-                const lens = { id: Date.now(), brand, name, vision, index: index || '1.56', feature, benefits, price, mrp, img, photos:uploadedExtraPhotos.filter(Boolean) };
+                const lens = { id: Date.now(), catalogue, brand, name, vision, index: index || '1.56', feature, benefits, price, mrp, img, photos:uploadedExtraPhotos.filter(Boolean) };
                 storeData.lenses.push(lens);
                 if (!(await saveCatalogData("lenses"))) { storeData.lenses = storeData.lenses.filter(l => String(l.id) !== String(lens.id)); return renderAdminLenses(); }
                 cancelLensEdit();
@@ -4461,7 +4474,7 @@ async function renderCustomerOrders() {
         }
 
         function renderAdminLenses() {
-            document.getElementById('adminLensesList').innerHTML = (storeData.lenses || []).map((l, index) => `<div class="list-item"><div><strong>${l.brand || ''} ${l.name || ''} (${l.vision || ''})</strong><br><small>Index ${l.index || 'Not specified'} | ${l.feature || 'No features'} | Offer ₹${Number(l.price || 0).toLocaleString('en-IN')} ${l.mrp && Number(l.mrp) > Number(l.price) ? `| MRP ₹${Number(l.mrp).toLocaleString('en-IN')} | ${Math.round((Number(l.mrp)-Number(l.price))/Number(l.mrp)*100)}% OFF` : ''}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-outline" onclick="editLensAt(${index})">Edit</button><button class="btn-danger" onclick="deleteLensAt(${index})">Delete</button></div></div>`).join('') || '<p>No lens options added yet.</p>';
+            document.getElementById('adminLensesList').innerHTML = (storeData.lenses || []).map((l, index) => `<div class="list-item"><div><strong>${(l.catalogue || 'branded') === 'offer' ? '🎉 OFFER' : '🏷️ BRANDED'} · ${l.brand || ''} ${l.name || ''} (${normalizeLensVision(l.vision) || ''})</strong><br><small>Index ${l.index || 'Not specified'} | ${l.feature || 'No features'} | Offer ₹${Number(l.price || 0).toLocaleString('en-IN')} ${l.mrp && Number(l.mrp) > Number(l.price) ? `| MRP ₹${Number(l.mrp).toLocaleString('en-IN')} | ${Math.round((Number(l.mrp)-Number(l.price))/Number(l.mrp)*100)}% OFF` : ''}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-outline" onclick="editLensAt(${index})">Edit</button><button class="btn-danger" onclick="deleteLensAt(${index})">Delete</button></div></div>`).join('') || '<p>No lens options added yet.</p>';
         }
         function editLensAt(index) { const lens=(storeData.lenses||[])[index]; if(!lens) return alert('Lens list changed. Reopen Branded Lenses.'); return editLens(lens.id ?? `__index_${index}`); }
 
