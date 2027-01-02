@@ -1092,8 +1092,8 @@ footer,.store-footer{border-radius:14px}
         <div class="modal-content">
             <button class="close-btn" onclick="closeModal('ordersModal')">✕</button>
             <h2>📦 My Orders & Live Tracking</h2>
-            <p style="font-size:13px;color:#475569;margin-top:8px;">Orders placed on this mobile appear automatically. On another mobile, enter your registered mobile number, Order ID and 6-digit Tracking Code to view an order.</p>
-            <div style="display:grid;gap:8px;margin-top:12px;">
+            <p style="font-size:13px;color:#475569;margin-top:8px;">इस मोबाइल से किए गए सभी ऑर्डर यहाँ अपने आप दिखेंगे। Admin के Status बदलते ही अपडेट अपने आप दिखाई देगा। दूसरे मोबाइल पर ऑर्डर देखने के लिए ही रजिस्टर्ड मोबाइल, Order ID और Tracking Code डालें।</p>
+            <div id="customerTrackingForm" style="display:grid;gap:8px;margin-top:12px;">
                 <input type="tel" id="trackPhoneInput" placeholder="Your registered mobile number" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
                 <input type="text" id="trackOrderIdInput" placeholder="Order ID (e.g. ROK123456)" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
                 <input type="password" id="trackCodeInput" inputmode="numeric" maxlength="6" placeholder="6-digit private tracking code" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
@@ -3966,7 +3966,11 @@ async function saveShipmentTracking(index) {
     renderAdminOrders(); alert('Shipment tracking updated.');
   } catch(e) { alert('Unable to save tracking: '+e.message); }
 }
+let customerOrdersRefreshTimer = null;
+let customerOrdersRenderBusy = false;
 async function renderCustomerOrders() {
+  if (customerOrdersRenderBusy) return;
+  customerOrdersRenderBusy = true;
   let savedOrders = [];
   try {
     savedOrders = JSON.parse(localStorage.getItem('rok_device_orders') || '[]');
@@ -3980,9 +3984,17 @@ async function renderCustomerOrders() {
       if (!document.getElementById('trackCodeInput').value) document.getElementById('trackCodeInput').value = latest.trackingCode || '';
     }
   } catch (e) { savedOrders = []; }
+  const trackingForm = document.getElementById('customerTrackingForm');
+  if (trackingForm) trackingForm.style.display = savedOrders.length ? 'none' : 'grid';
 
   const list = document.getElementById('customerOrdersList');
-  try { await ensureFullStoreLoaded(); } catch (e) {}
+  // Always fetch the latest order records so admin status changes appear on the customer's device.
+  try {
+    const latestOrders = await fetchFirebaseChild('orders');
+    if (latestOrders !== null) storeData.orders = Array.isArray(latestOrders) ? latestOrders.filter(Boolean) : Object.values(latestOrders).filter(Boolean);
+  } catch (e) {
+    // Keep the last locally available view; technical errors are never shown to customers.
+  }
   const phone = (document.getElementById('trackPhoneInput').value || '').replace(/\D/g, '');
   const orderId = (document.getElementById('trackOrderIdInput').value || '').trim().toUpperCase();
   const trackingCode = (document.getElementById('trackCodeInput').value || '').trim();
@@ -3998,13 +4010,15 @@ async function renderCustomerOrders() {
     return manualMatch || thisDeviceMatch;
   });
   if (!ords.length && !hasManualDetails && !deviceKeys.size) {
-    list.innerHTML = '<p>Is mobile par abhi koi saved order nahi mila. Dusre mobile se dekhne ke liye registered mobile number, Order ID aur 6-digit Tracking Code bharein.</p>';
+    list.innerHTML = '<p>इस मोबाइल पर अभी कोई ऑर्डर नहीं मिला। दूसरे मोबाइल पर ऑर्डर देखने के लिए नीचे अपनी ऑर्डर जानकारी भरें।</p>';
+    customerOrdersRenderBusy = false;
     return;
   }
 
 
             if (!ords.length) {
-                list.innerHTML = "<p>No matching order found. Please check your details. Your order information is private.</p>";
+                list.innerHTML = "<p>इस जानकारी से कोई ऑर्डर नहीं मिला। कृपया विवरण जाँचें।</p>";
+                customerOrdersRenderBusy = false;
                 return;
             }
 
@@ -4036,6 +4050,16 @@ async function renderCustomerOrders() {
                                     : `<button class="btn-danger" style="padding:7px 10px;" onclick="requestOrderCancellation('${o.orderId}')">Cancel Request</button>`}
                     </div>`;
             }).join('');
+            customerOrdersRenderBusy = false;
+        }
+
+        function startCustomerOrdersLiveUpdates() {
+            if (customerOrdersRefreshTimer) clearInterval(customerOrdersRefreshTimer);
+            customerOrdersRefreshTimer = setInterval(() => {
+                const modal = document.getElementById('ordersModal');
+                if (modal && modal.style.display === 'block') renderCustomerOrders();
+                else { clearInterval(customerOrdersRefreshTimer); customerOrdersRefreshTimer = null; }
+            }, 5000);
         }
 
         function downloadInvoice(orderId, isAdmin = false) {
@@ -5282,8 +5306,8 @@ async function renderCustomerOrders() {
             if (status && document.body.classList.contains('admin-mode')) status.innerText = 'Admin notice: a background sync task failed. Check connection and retry.';
         });
 
-        function openModal(id) { document.getElementById(id).style.display = 'block'; if (id === 'adminModal') document.body.classList.add('admin-mode'); }
-        function closeModal(id) { document.getElementById(id).style.display = 'none'; if (id === 'adminModal') document.body.classList.remove('admin-mode'); }
+        function openModal(id) { document.getElementById(id).style.display = 'block'; if (id === 'adminModal') document.body.classList.add('admin-mode'); if (id === 'ordersModal') { renderCustomerOrders(); startCustomerOrdersLiveUpdates(); } }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; if (id === 'adminModal') document.body.classList.remove('admin-mode'); if (id === 'ordersModal' && customerOrdersRefreshTimer) { clearInterval(customerOrdersRefreshTimer); customerOrdersRefreshTimer = null; } }
 // लेंसकार्ट जैसा 3D Head-Turn + लाइव 360° चारों तरफ घूमने वाला व्यू कोड
 // एडमिन पैनल में 1-क्लिक HD स्लो-मोशन 360° शोकेस (बिना डाउनलोड)
 (function addAdmin3DVideoButton() {
