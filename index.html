@@ -4842,6 +4842,7 @@ async function renderCustomerOrders() {
             tryOnColorBase = null;
             glasses.removeAttribute('src');
             glasses.style.display = 'none';
+            glasses.style.opacity = '0';
             // Product listing photos are usually shot on white. Remove only near-white
             // background pixels and crop to the actual frame so the face preview does
             // not become a floating white rectangle. Keep this as a visual estimate.
@@ -4849,9 +4850,17 @@ async function renderCustomerOrders() {
                 if (tryOnFrame && String(tryOnFrame.id) === String(frameId)) {
                     tryOnPreparedPhoto = src;
                     tryOnColorBase = src;
+                    const overlay = document.getElementById('tryOnGlasses');
+                    if (overlay) overlay.style.opacity = '1';
                     applyTryOnColor(tryOnSelectedColor);
                 }
-            }).catch(() => { tryOnPreparedPhoto = photo; });
+            }).catch(() => {
+                tryOnPreparedPhoto = null;
+                const overlay = document.getElementById('tryOnGlasses');
+                if (overlay) overlay.style.display = 'none';
+                const info = document.getElementById('tryOnInfo');
+                if (info) info.textContent = 'इस फ्रेम की फोटो का background साफ़ नहीं हो पाया। Admin में साफ़, सामने से ली गई frame photo (plain background) upload करें; background वाला rectangle face पर नहीं दिखाया जाएगा।';
+            });
             document.getElementById('tryOnProductName').textContent = `${frame.model || 'Frame'} • ${frame.color || ''} • Product size: ${frame.size || 'Medium'}`;
             document.getElementById('tryOnCardTitle').textContent = frame.model || 'Selected Frame';
             document.getElementById('tryOnProductImage').src = photo;
@@ -4907,10 +4916,33 @@ async function renderCustomerOrders() {
                         const im=ctx.getImageData(0,0,w,h), d=im.data;
                         const seen=new Uint8Array(w*h), queue=new Int32Array(w*h);
                         let head=0,tail=0;
+                        // Detect a plain studio/background colour from the four image
+                        // corners as well as the traditional white-background case.
+                        // Only flood-fill pixels connected to the outer edge, so lens
+                        // reflections and enclosed bright details remain intact.
+                        const cornerSamples=[];
+                        for(const [cx,cy] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]]){
+                            let rr=0,gg=0,bb=0,n=0;
+                            for(let oy=0;oy<Math.min(7,h);oy++) for(let ox=0;ox<Math.min(7,w);ox++){
+                                const xx=Math.max(0,Math.min(w-1,cx+(cx===0?ox:-ox)));
+                                const yy=Math.max(0,Math.min(h-1,cy+(cy===0?oy:-oy)));
+                                const ii=(yy*w+xx)*4;
+                                if(d[ii+3]>180){rr+=d[ii];gg+=d[ii+1];bb+=d[ii+2];n++;}
+                            }
+                            if(n) cornerSamples.push([rr/n,gg/n,bb/n]);
+                        }
+                        let edgeBg=null;
+                        if(cornerSamples.length>=3){
+                            const avg=[0,1,2].map(k=>cornerSamples.reduce((a,c)=>a+c[k],0)/cornerSamples.length);
+                            const spread=Math.max(...cornerSamples.map(c=>Math.hypot(c[0]-avg[0],c[1]-avg[1],c[2]-avg[2])));
+                            if(spread<58) edgeBg=avg;
+                        }
                         const isBackdrop=(idx)=>{
                             const i=idx*4, r=d[i],g=d[i+1],b=d[i+2];
                             const hi=Math.max(r,g,b),lo=Math.min(r,g,b),avg=(r+g+b)/3;
-                            return avg>188 && hi-lo<48 && Math.min(r,g,b)>158;
+                            const nearWhite=avg>188 && hi-lo<48 && Math.min(r,g,b)>158;
+                            const matchesEdge=edgeBg && Math.hypot(r-edgeBg[0],g-edgeBg[1],b-edgeBg[2])<58;
+                            return nearWhite || matchesEdge;
                         };
                         const add=(x,y)=>{ if(x<0||y<0||x>=w||y>=h)return; const k=y*w+x; if(!seen[k]&&isBackdrop(k)){seen[k]=1;queue[tail++]=k;} };
                         // Seed all four edges; flood-fill only connected light backdrop.
