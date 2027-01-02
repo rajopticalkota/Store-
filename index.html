@@ -1092,7 +1092,7 @@ footer,.store-footer{border-radius:14px}
         <div class="modal-content">
             <button class="close-btn" onclick="closeModal('ordersModal')">✕</button>
             <h2>📦 My Orders & Live Tracking</h2>
-            <p style="font-size:13px;color:#475569;margin-top:8px;">Your Order ID and 6-digit Tracking Code are saved automatically when you place an order. Enter your registered mobile number, Order ID and Tracking Code to view your order status.</p>
+            <p style="font-size:13px;color:#475569;margin-top:8px;">Orders placed on this mobile appear automatically. On another mobile, enter your registered mobile number, Order ID and 6-digit Tracking Code to view an order.</p>
             <div style="display:grid;gap:8px;margin-top:12px;">
                 <input type="tel" id="trackPhoneInput" placeholder="Your registered mobile number" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
                 <input type="text" id="trackOrderIdInput" placeholder="Order ID (e.g. ROK123456)" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;">
@@ -3640,16 +3640,17 @@ footer,.store-footer{border-radius:14px}
                 const ctx = adminOrderAudioContext;
                 const startTone = () => {
                     const base = ctx.currentTime + 0.04;
-                    [784, 988, 1175].forEach((hz, i) => {
+                    // Loud, unmistakable new-order alert: three repeated rising chimes.
+                    [784, 988, 1175, 784, 988, 1175, 784, 988, 1175].forEach((hz, i) => {
                         const osc = ctx.createOscillator();
                         const gain = ctx.createGain();
-                        const at = base + i * 0.19;
-                        osc.type = 'sine'; osc.frequency.setValueAtTime(hz, at);
+                        const at = base + i * 0.22;
+                        osc.type = 'triangle'; osc.frequency.setValueAtTime(hz, at);
                         gain.gain.setValueAtTime(0.0001, at);
-                        gain.gain.exponentialRampToValueAtTime(0.16, at + 0.025);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.15);
+                        gain.gain.exponentialRampToValueAtTime(0.30, at + 0.025);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.19);
                         osc.connect(gain); gain.connect(ctx.destination);
-                        osc.start(at); osc.stop(at + 0.17);
+                        osc.start(at); osc.stop(at + 0.21);
                     });
                 };
                 if (ctx.state === 'suspended') ctx.resume().then(startTone).catch(()=>{});
@@ -3798,20 +3799,20 @@ footer,.store-footer{border-radius:14px}
             const ctx = audioHandle.ctx;
             const play = () => {
               const now = ctx.currentTime + 0.03;
-              // A short three-note chime, not a loud or repeating ringtone.
-              [659.25, 783.99, 987.77].forEach((frequency, index) => {
-                const start = now + index * 0.16;
+              // Clear, louder order-confirmation chime (three short cycles).
+              [659.25, 783.99, 987.77, 783.99, 987.77, 1174.66, 987.77, 1174.66, 1318.51].forEach((frequency, index) => {
+                const start = now + index * 0.19;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
-                osc.type = 'sine';
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(frequency, start);
                 gain.gain.setValueAtTime(0.0001, start);
-                gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
-                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.32);
+                gain.gain.exponentialRampToValueAtTime(0.24, start + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.17);
                 osc.connect(gain); gain.connect(ctx.destination);
-                osc.start(start); osc.stop(start + 0.34);
+                osc.start(start); osc.stop(start + 0.19);
               });
-              setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1100);
+              setTimeout(() => { try { ctx.close(); } catch (e) {} }, 2100);
             };
             Promise.resolve(audioHandle.resumePromise).then(play).catch(() => {});
           } catch (e) {}
@@ -3874,11 +3875,11 @@ footer,.store-footer{border-radius:14px}
     return;
   }
   try {
-    localStorage.setItem('rok_last_order', JSON.stringify({
-      phone: phone,
-      orderId: order.orderId,
-      trackingCode: order.trackingCode
-    }));
+    const saved = JSON.parse(localStorage.getItem('rok_device_orders') || '[]');
+    const next = Array.isArray(saved) ? saved.filter(x => x && x.orderId !== order.orderId) : [];
+    next.unshift({ phone: phone, orderId: order.orderId, trackingCode: order.trackingCode });
+    localStorage.setItem('rok_device_orders', JSON.stringify(next.slice(0, 100)));
+    localStorage.setItem('rok_last_order', JSON.stringify({ phone, orderId: order.orderId, trackingCode: order.trackingCode }));
   } catch (e) {}
 
 
@@ -3966,14 +3967,19 @@ async function saveShipmentTracking(index) {
   } catch(e) { alert('Unable to save tracking: '+e.message); }
 }
 async function renderCustomerOrders() {
+  let savedOrders = [];
   try {
-    const savedOrder = JSON.parse(localStorage.getItem('rok_last_order') || 'null');
-    if (savedOrder) {
-      if (!document.getElementById('trackPhoneInput').value) document.getElementById('trackPhoneInput').value = savedOrder.phone || '';
-      if (!document.getElementById('trackOrderIdInput').value) document.getElementById('trackOrderIdInput').value = savedOrder.orderId || '';
-      if (!document.getElementById('trackCodeInput').value) document.getElementById('trackCodeInput').value = savedOrder.trackingCode || '';
+    savedOrders = JSON.parse(localStorage.getItem('rok_device_orders') || '[]');
+    if (!Array.isArray(savedOrders)) savedOrders = [];
+    const last = JSON.parse(localStorage.getItem('rok_last_order') || 'null');
+    if (last && last.orderId && !savedOrders.some(x => x && x.orderId === last.orderId)) savedOrders.unshift(last);
+    if (savedOrders.length) {
+      const latest = savedOrders[0];
+      if (!document.getElementById('trackPhoneInput').value) document.getElementById('trackPhoneInput').value = latest.phone || '';
+      if (!document.getElementById('trackOrderIdInput').value) document.getElementById('trackOrderIdInput').value = latest.orderId || '';
+      if (!document.getElementById('trackCodeInput').value) document.getElementById('trackCodeInput').value = latest.trackingCode || '';
     }
-  } catch (e) {}
+  } catch (e) { savedOrders = []; }
 
   const list = document.getElementById('customerOrdersList');
   try { await ensureFullStoreLoaded(); } catch (e) {}
@@ -3981,16 +3987,20 @@ async function renderCustomerOrders() {
   const orderId = (document.getElementById('trackOrderIdInput').value || '').trim().toUpperCase();
   const trackingCode = (document.getElementById('trackCodeInput').value || '').trim();
 
-  if (!phone || !orderId || !/^\d{6}$/.test(trackingCode)) {
-    list.innerHTML = '<p>Please enter your registered mobile number, Order ID, and 6-digit private tracking code.</p>';
+  const hasManualDetails = !!(phone && orderId && /^\d{6}$/.test(trackingCode));
+  const deviceKeys = new Set(savedOrders.filter(x => x && x.orderId && /^\d{6}$/.test(String(x.trackingCode || '')))
+    .map(x => `${String(x.orderId).toUpperCase()}|${String(x.trackingCode)}`));
+  const ords = (storeData.orders || []).filter(o => {
+    const key = `${String(o.orderId || '').toUpperCase()}|${String(o.trackingCode || '')}`;
+    const phoneMatches = phone && String(o.phone || '').replace(/\D/g, '') === phone;
+    const manualMatch = hasManualDetails && phoneMatches && String(o.orderId || '').toUpperCase() === orderId && String(o.trackingCode || '') === trackingCode;
+    const thisDeviceMatch = deviceKeys.has(key) && String(o.phone || '').replace(/\D/g, '') === String(savedOrders.find(x => x && String(x.orderId).toUpperCase() === String(o.orderId || '').toUpperCase())?.phone || '').replace(/\D/g, '');
+    return manualMatch || thisDeviceMatch;
+  });
+  if (!ords.length && !hasManualDetails && !deviceKeys.size) {
+    list.innerHTML = '<p>Is mobile par abhi koi saved order nahi mila. Dusre mobile se dekhne ke liye registered mobile number, Order ID aur 6-digit Tracking Code bharein.</p>';
     return;
   }
-
-  const ords = (storeData.orders || []).filter(o =>
-    String(o.phone || '').replace(/\D/g, '') === phone &&
-    String(o.orderId || '').toUpperCase() === orderId &&
-    String(o.trackingCode || '') === trackingCode
-  );
 
 
             if (!ords.length) {
