@@ -4848,9 +4848,17 @@ async function renderCustomerOrders() {
             // not become a floating white rectangle. Keep this as a visual estimate.
             prepareTryOnFramePhoto(photo).then(src => {
                 if (tryOnFrame && String(tryOnFrame.id) === String(frameId)) {
+                    const overlay = document.getElementById('tryOnGlasses');
+                    if (!src) {
+                        tryOnPreparedPhoto = null;
+                        tryOnColorBase = null;
+                        if (overlay) { overlay.removeAttribute('src'); overlay.style.display = 'none'; overlay.style.opacity = '0'; }
+                        const info = document.getElementById('tryOnInfo');
+                        if (info) info.textContent = 'इस फ्रेम की फोटो का बैकग्राउंड सुरक्षित तरीके से नहीं हट पाया, इसलिए सफेद/चौकोर फोटो चेहरे पर नहीं दिखाई जाएगी। Admin में साफ़ front-view फोटो अपलोड करें।';
+                        return;
+                    }
                     tryOnPreparedPhoto = src;
                     tryOnColorBase = src;
-                    const overlay = document.getElementById('tryOnGlasses');
                     if (overlay) overlay.style.opacity = '1';
                     applyTryOnColor(tryOnSelectedColor);
                 }
@@ -4951,11 +4959,19 @@ async function renderCustomerOrders() {
                         while(head<tail){const k=queue[head++],x=k%w,y=(k/w)|0;add(x-1,y);add(x+1,y);add(x,y-1);add(x,y+1);}
                         let minX=w,minY=h,maxX=-1,maxY=-1;
                         for(let k=0;k<w*h;k++){
-                            const i=k*4;
-                            if(seen[k]) d[i+3]=0;
+                            const i=k*4, r=d[i],g=d[i+1],b=d[i+2];
+                            // Also clear bright white lens interiors even when the
+                            // lens area is enclosed by the frame and is not connected
+                            // to the outer image edge. Keep this threshold strict so
+                            // most silver/grey frame details remain visible.
+                            const hi=Math.max(r,g,b),lo=Math.min(r,g,b),avg=(r+g+b)/3;
+                            const whiteLensOrBackdrop = avg>238 && lo>218 && hi-lo<34;
+                            if(seen[k] || whiteLensOrBackdrop) d[i+3]=0;
                             if(d[i+3]>20){const x=k%w,y=(k/w)|0;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
                         }
-                        if(maxX<=minX||maxY<=minY){resolve(src);return;}
+                        // Never fall back to the original opaque product photo. If
+                        // background removal leaves no usable frame, hide the overlay.
+                        if(maxX<=minX||maxY<=minY){resolve(null);return;}
                         ctx.putImageData(im,0,0);
                         const pad=Math.max(4,Math.round(Math.min(maxX-minX,maxY-minY)*.035));
                         const x0=Math.max(0,minX-pad),y0=Math.max(0,minY-pad),x1=Math.min(w,maxX+pad+1),y1=Math.min(h,maxY+pad+1);
@@ -4990,9 +5006,9 @@ async function renderCustomerOrders() {
                             }
                         }
                         resolve(out.toDataURL('image/png'));
-                    } catch(e) { resolve(src); }
+                    } catch(e) { resolve(null); }
                 };
-                img.onerror=()=>resolve(src);
+                img.onerror=()=>resolve(null);
                 img.src=src;
             });
         }
