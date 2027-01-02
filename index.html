@@ -861,7 +861,7 @@ footer,.store-footer{border-radius:14px}
         <h2 id="productSectionTitle" style="margin-top:8px;">🛍️ All Store — Frames, Contact Lenses &amp; Lens Solutions</h2>
         <p id="productListingCount" class="meta" aria-live="polite">Products loading…</p>
         <div id="loadingOverlay">
-            <div>⚡ Loading Raj Optical Kota Collection...</div>
+            <div>⚡ पहले उपलब्ध फ्रेम दिखाए जा रहे हैं…</div>
             <div class="skeleton-grid">
                 <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line" style="width:60%;"></div><div class="skeleton-line" style="width:40%;"></div></div>
                 <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-line" style="width:60%;"></div><div class="skeleton-line" style="width:40%;"></div></div>
@@ -940,7 +940,7 @@ footer,.store-footer{border-radius:14px}
             </div>
             <div class="form-group" id="lensSelectBox" style="display:none;">
                 <select id="selLens" onchange="calculateTotal()" style="display:none;"></select>
-                <div class="vip-lens-heading"><div><strong>Raj Optical · VIP Lens Price List</strong><small>Branded collection and special offer lenses</small></div><span class="vip-lens-seal">VIP COLLECTION</span></div><div class="lens-brand-filter" id="lensCatalogueFilters"><button type="button" class="active" data-catalogue="branded" onclick="chooseLensCatalogue('branded')">🏷️ Branded Lenses</button><button type="button" data-catalogue="offer" onclick="chooseLensCatalogue('offer')">🎉 Offer Lenses</button></div><div id="offerVisionFilters" class="lens-brand-filter" aria-label="Offer lens type" style="display:none;margin-top:8px;"><button type="button" class="active" data-offer-vision="Single Vision" onclick="chooseOfferVision('Single Vision')">Single Vision</button><button type="button" data-offer-vision="Bifocal" onclick="chooseOfferVision('Bifocal')">Bifocal</button><button type="button" data-offer-vision="Progressive" onclick="chooseOfferVision('Progressive')">Progressive</button><button type="button" data-offer-vision="Zero Power" onclick="chooseOfferVision('Zero Power')">💻 Zero Power (Computer + Mobile)</button></div><div class="lens-brand-heading" id="lensBrandHeading">Choose Your Lens Brand</div>
+                <div class="vip-lens-heading"><div><strong>Raj Optical · VIP Lens Price List</strong><small>पहले ₹199 Normal HC और ₹349 Blue Cut Offer · Branded भी चुन सकते हैं</small></div><span class="vip-lens-seal">VIP COLLECTION</span></div><div class="lens-brand-filter" id="lensCatalogueFilters"><button type="button" class="active" data-catalogue="branded" onclick="chooseLensCatalogue('branded')">🏷️ Branded Lenses</button><button type="button" data-catalogue="offer" onclick="chooseLensCatalogue('offer')">🎉 Offer Lenses</button></div><div id="offerVisionFilters" class="lens-brand-filter" aria-label="Offer lens type" style="display:none;margin-top:8px;"><button type="button" class="active" data-offer-vision="Single Vision" onclick="chooseOfferVision('Single Vision')">Single Vision</button><button type="button" data-offer-vision="Bifocal" onclick="chooseOfferVision('Bifocal')">Bifocal</button><button type="button" data-offer-vision="Progressive" onclick="chooseOfferVision('Progressive')">Progressive</button><button type="button" data-offer-vision="Zero Power" onclick="chooseOfferVision('Zero Power')">💻 Zero Power (Computer + Mobile)</button></div><div class="lens-brand-heading" id="lensBrandHeading">Choose Your Lens Brand</div>
                 <div id="lensBrandFilters" class="lens-brand-filter" aria-label="Choose lens brand"></div>
                 <div id="lensCards" class="lens-card-grid" aria-live="polite"></div>
                 <div id="lensPreviewBox" style="margin-top:8px; font-size:11px; color:#1e40af;"></div>
@@ -3228,11 +3228,21 @@ footer,.store-footer{border-radius:14px}
             if (/frame\s*only/.test(key)) return 'Frame Only';
             return String(value || '').trim();
         }
-        let selectedLensCatalogue = 'branded';
+        let selectedLensCatalogue = 'offer'; // Offer lenses are shown first; customers can switch to branded any time.
         let selectedOfferVision = 'Single Vision';
+        // Raj Optical's two fixed introductory offers. These are available to every
+        // customer even before an admin has uploaded catalogue records to Firebase.
+        const RAJ_DEFAULT_OFFER_LENSES = [
+            { id: -199, catalogue: 'offer', brand: 'Raj Optical Offer', vision: 'Single Vision', name: 'Normal HC Clear Lens (No UV Protection)', index: '1.56', feature: 'Clear Lens + HC (Hard Coat)\nNo UV Protection', benefits: 'Normal clear HC lens. UV protection is not included.', price: 199, mrp: null, img: '' },
+            { id: -349, catalogue: 'offer', brand: 'Raj Optical Offer', vision: 'Single Vision', name: 'Blue Cut Lens with Anti-Reflection', index: '1.56', feature: 'Blue Cut + Anti-Reflection + UV Protection + Computer Protection + Mobile Protection', benefits: 'Blue Cut lens with Anti-Reflection, UV Protection, Computer Glasses Protection and Mobile Screen Protection.', price: 349, mrp: null, img: '' }
+        ];
         function getLensesForVision(vision) {
             const wanted = normalizeLensVision(selectedLensCatalogue === 'offer' ? selectedOfferVision : vision);
-            return (storeData.lenses || []).filter(l => normalizeLensVision(l.vision) === wanted && (l.catalogue || 'branded') === selectedLensCatalogue);
+            const source = (storeData.lenses || []).filter(l => normalizeLensVision(l.vision) === wanted && (l.catalogue || 'branded') === selectedLensCatalogue);
+            const combined = selectedLensCatalogue === 'offer' && wanted === 'Single Vision'
+                ? [...RAJ_DEFAULT_OFFER_LENSES, ...source.filter(l => !RAJ_DEFAULT_OFFER_LENSES.some(d => Number(d.price) === Number(l.price) && /raj optical offer/i.test(String(l.brand || ''))))]
+                : source;
+            return combined.slice().sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
         }
         function chooseOfferVision(vision) {
             selectedOfferVision = normalizeLensVision(vision);
@@ -3259,7 +3269,7 @@ footer,.store-footer{border-radius:14px}
             host.style.display = 'grid';
             host.innerHTML = `
                 <button type="button" onclick="chooseQuickLens('Zero Power')">💻 Zero Power / Mobile Protection<small>बिना prescription के</small></button>
-                ${offer ? `<button type="button" onclick="chooseQuickLens('Single Vision', ${Number(offer.id)})">🎉 ₹349 Blue Cut Power Offer<small>अपनी दोनों आंखों की power भरें</small></button>` : ''}
+                ${offer ? `<button type="button" onclick="chooseQuickLens('Single Vision', ${Number(offer.id)})">🎉 ₹349 Blue Cut Lens Offer<small>अपनी दोनों आंखों की power भरें</small></button>` : ''}
             `;
         }
         function chooseQuickLens(type, lensId) {
@@ -3302,7 +3312,18 @@ footer,.store-footer{border-radius:14px}
                 renderQuickLensChoices();
                 box.style.display = "block";
                 powerBox.style.display = vType === "Zero Power" ? "none" : "block";
-                const matching = getLensesForVision(vType);
+                let matching = getLensesForVision(vType);
+                // Prefer the lowest-priced offer automatically. If no offer exists for
+                // this vision type, show the lowest-priced branded option instead.
+                if (!matching.length && selectedLensCatalogue === 'offer') {
+                    selectedLensCatalogue = 'branded';
+                    document.querySelectorAll('#lensCatalogueFilters [data-catalogue]').forEach(b => b.classList.toggle('active', b.dataset.catalogue === 'branded'));
+                    const heading = document.getElementById('lensBrandHeading');
+                    if (heading) heading.textContent = 'Choose Your Lens Brand';
+                    const offerFilters = document.getElementById('offerVisionFilters');
+                    if (offerFilters) offerFilters.style.display = 'none';
+                    matching = getLensesForVision(vType);
+                }
                 if (brandFilters) brandFilters.style.display = selectedLensCatalogue === 'offer' ? 'none' : 'grid';
                 if (!matching.length) {
                     sel.disabled = true;
@@ -3480,7 +3501,7 @@ footer,.store-footer{border-radius:14px}
             let lensSurcharge = 0;
             let finalLensPrice = 0;
             if (vType !== "Frame Only") {
-                lens = (storeData.lenses || []).find(l => l.id === Number(document.getElementById('selLens').value));
+                lens = getLensesForVision(vType).find(l => Number(l.id) === Number(document.getElementById('selLens').value)) || (storeData.lenses || []).find(l => Number(l.id) === Number(document.getElementById('selLens').value));
                 if (lens) {
                     finalLensPrice = Number(lens.price || 0);
                     if (vType !== "Zero Power") {
