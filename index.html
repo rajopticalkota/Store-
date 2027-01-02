@@ -5052,64 +5052,6 @@ async function renderCustomerOrders() {
             img.onerror=()=>{};
             img.src=base;
         }
-// 1. सफेद बैकग्राउंड, लेंस का सफेद हिस्सा और सामने से दिखने वाली पीछे की डंडियां हटाने का फंक्शन
-function cleanGlassesFrameSmart(imgElement, callback) {
-  const img = new Image();
-  img.crossOrigin = "Anonymous";
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    const ctx = c.getContext('2d');
-    c.width = img.width;
-    c.height = img.height;
-    ctx.drawImage(img, 0, 0);
-
-    const imgData = ctx.getImageData(0, 0, c.width, c.height);
-    const d = imgData.data;
-    let rSum = 0, gSum = 0, bSum = 0, count = 0;
-
-    for (let i = 0; i < d.length; i += 4) {
-      // सफेद या हल्के ग्रे बैकग्राउंड और लेंस को पारदर्शी (Transparent) करें
-      if (d[i] > 218 && d[i + 1] > 218 && d[i + 2] > 218) {
-        d[i + 3] = 0;
-      } else if (d[i + 3] > 200) {
-        rSum += d[i]; gSum += d[i + 1]; bSum += d[i + 2]; count++;
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-
-    // फ्रेम का असली रंग सेव करें ताकि सिर घुमाने पर डंडी इसी रंग की बने
-    window.currentFrameColor = count > 0
-      ? `rgb(${Math.round(rSum/count)}, ${Math.round(gSum/count)}, ${Math.round(bSum/count)})`
-      : '#222222';
-
-    // फालतू खाली जगह और पीछे निकली डंडियों को काटकर सिर्फ फ्रंट फ्रेम निकालें
-    const cleanData = ctx.getImageData(0, 0, c.width, c.height).data;
-    let minX = c.width, minY = c.height, maxX = 0, maxY = 0;
-    for (let y = 0; y < c.height; y++) {
-      for (let x = 0; x < c.width; x++) {
-        if (cleanData[(y * c.width + x) * 4 + 3] > 25) {
-          if (x < minX) minX = x; if (x > maxX) maxX = x;
-          if (y < minY) minY = y; if (y > maxY) maxY = y;
-        }
-      }
-    }
-    let cropW = maxX - minX;
-    let cropH = maxY - minY;
-    // अगर डंडियां नीचे/पीछे निकली हैं तो सिर्फ सामने का फ्रेम रखें
-    if (cropH > cropW * 0.42) cropH = Math.floor(cropW * 0.42);
-
-    const out = document.createElement('canvas');
-    out.width = cropW > 0 ? cropW : c.width;
-    out.height = cropH > 0 ? cropH : c.height;
-    if (cropW > 0 && cropH > 0) {
-      out.getContext('2d').drawImage(c, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
-    } else {
-      out.getContext('2d').drawImage(c, 0, 0);
-    }
-    callback(out.toDataURL('image/png'));
-  };
-  img.src = imgElement.src;
-}
 
         async function loadTryOnLibrary() {
             if (window.FaceMesh) return;
@@ -5210,53 +5152,6 @@ function cleanGlassesFrameSmart(imgElement, callback) {
                     const foreshorten = Math.max(.72,Math.cos(tryOnSmoothed.yaw*.62));
                     const perspective = 1050 - Math.abs(tryOnSmoothed.yaw)*260;
                     overlay.style.transform = `translate(-50%,-50%) perspective(${perspective}px) rotateY(${tryOnSmoothed.yaw*34}deg) rotateX(${tryOnSmoothed.pitch*8}deg) rotate(${tryOnSmoothed.angle}deg) scaleX(${foreshorten})`;
-                    // पहली बार फ्रेम लोड होने पर ऑटोमैटिक सफेद बैकग्राउंड और डंडियां हटाएं
-if (!overlay.dataset.cleanedSrc || overlay.dataset.cleanedSrc !== overlay.src) {
-  overlay.dataset.cleanedSrc = "processing";
-  cleanGlassesFrameSmart(overlay, (cleanUrl) => {
-    overlay.src = cleanUrl;
-    overlay.dataset.cleanedSrc = cleanUrl;
-  });
-}
-
-// सिर दाएं-बाएं घुमाने पर AI द्वारा डंडी (Temple Arm) दिखाना
-let templeEl = document.getElementById('aiDynamicTemple');
-if (!templeEl) {
-  templeEl = document.createElement('div');
-  templeEl.id = 'aiDynamicTemple';
-  templeEl.style.position = 'absolute';
-  templeEl.style.pointerEvents = 'none';
-  templeEl.style.borderRadius = '4px';
-  templeEl.style.zIndex = '4'; // फ्रेम के ठीक पीछे
-  stage.appendChild(templeEl);
-}
-
-const yawVal = tryOnSmoothed.yaw || 0;
-if (Math.abs(yawVal) > 0.14 && !tryOnFrameHidden) {
-  const frameW = tryOnSmoothed.width;
-  const frameH = frameW * ratio;
-  const templeLen = Math.min(faceWidthPx * 0.45, Math.abs(yawVal) * frameW * 1.1);
-  templeEl.style.display = 'block';
-  templeEl.style.width = `${templeLen}px`;
-  templeEl.style.height = `${Math.max(4, frameH * 0.09)}px`;
-  templeEl.style.background = window.currentFrameColor || '#222';
-  templeEl.style.top = `${tryOnSmoothed.y - frameH * 0.15}px`;
-
-  if (yawVal > 0) {
-    // बाईं तरफ देखने पर दाईं डंडी दिखाएं
-    templeEl.style.left = `${tryOnSmoothed.x + (frameW * foreshorten) / 2 - 4}px`;
-    templeEl.style.transformOrigin = 'left center';
-    templeEl.style.transform = `rotate(${tryOnSmoothed.angle - 8}deg)`;
-  } else {
-    // दाईं तरफ देखने पर बाईं डंडी दिखाएं
-    templeEl.style.left = `${tryOnSmoothed.x - (frameW * foreshorten) / 2 - templeLen + 4}px`;
-    templeEl.style.transformOrigin = 'right center';
-    templeEl.style.transform = `rotate(${tryOnSmoothed.angle + 8}deg)`;
-  }
-} else {
-  templeEl.style.display = 'none';
-}
-
                     overlay.style.display = tryOnFrameHidden ? 'none' : 'block';
                     info.textContent = `AI face tracking ON • Eye / nose alignment • Head-turn perspective active • Frame size: ${Math.round(tryOnUserScale*100)}%`; 
                 });
@@ -5296,7 +5191,7 @@ if (Math.abs(yawVal) > 0.14 && !tryOnFrameHidden) {
         function toggleTryOnFavorite(){if(!tryOnFrame)return;const ids=(()=>{try{return JSON.parse(localStorage.getItem('rok_wishlist_v1')||'[]').map(String)}catch(e){return []}})();const id=String(tryOnFrame.id);const next=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id];try{localStorage.setItem('rok_wishlist_v1',JSON.stringify(next))}catch(e){}const b=document.getElementById('tryOnFavoriteBtn');if(b)b.textContent=next.includes(id)?'♥':'♡';if(typeof window.setWish==='function')window.setWish(next);if(typeof window.showRokToast==='function')window.showRokToast(next.includes(id)?'पसंदीदा में सेव हो गया।':'पसंदीदा से हटा दिया।');}
         async function shareTryOnProduct(){if(!tryOnFrame)return;const shareData={title:tryOnFrame.model||'Raj Optical Frame',text:`${tryOnFrame.model||'Frame'} - ₹${Number(tryOnFrame.price||0).toLocaleString('en-IN')} at Raj Optical Kota`,url:location.href};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard){await navigator.clipboard.writeText(shareData.text+' '+shareData.url);alert('Product details copied.');}else alert(shareData.text);}catch(e){if(e.name!=='AbortError')alert('Sharing is not available on this browser.');}}
         function showSimilarFrames(){if(!tryOnFrame)return;const list=(storeData.frames||[]).filter(f=>String(f.id)!==String(tryOnFrame.id));if(!list.length)return alert('No other frame is available yet.');const labels=list.slice(0,12).map((f,i)=>`${i+1}. ${f.model||'Frame'} — ₹${Number(f.price||0)}`).join('\n');const choice=prompt('Choose a similar available frame by number:\n'+labels);if(choice===null)return;const f=list[Number(choice)-1];if(f)openTryOn(f.id);else alert('Invalid selection.');}
-        function showTryOnPhotos(){if(!tryOnFrame)return;const photos=tryOnFrame.photos||[];if(!photos.length)return alert('No product photos available.');tryOnPhotoIndex=(tryOnPhotoIndex+1)%photos.length;document.getElementById('tryOnProductImage').src=photos[tryOnPhotoIndex];document.getElementById('tryOnInfo').textContent=`Product photo ${tryOnPhotoIndex+1} of ${photos.length}.`;
+        function showTryOnPhotos(){if(!tryOnFrame)return;const photos=tryOnFrame.photos||[];if(!photos.length)return alert('No product photos available.');tryOnPhotoIndex=(tryOnPhotoIndex+1)%photos.length;document.getElementById('tryOnProductImage').src=photos[tryOnPhotoIndex];document.getElementById('tryOnInfo').textContent=`Product photo ${tryOnPhotoIndex+1} of ${photos.length}.`;}
         function showTryOnVideo(){if(!tryOnFrame||!tryOnFrame.video)return alert('No product video has been uploaded for this frame.');const w=window.open();if(!w)return alert('Allow pop-ups to view the product video.');w.document.write(`<video controls autoplay playsinline style="width:100%;max-height:90vh;background:#000" src="${tryOnFrame.video}"></video>`);}
         function showTryOn360(){if(!tryOnFrame)return;const photos=tryOnFrame.photos||[];if(photos.length<2)return alert('To enable the 360° view, upload at least 2–4 photos of this frame from different angles in the Admin panel.');tryOnPhotoIndex=(tryOnPhotoIndex+1)%photos.length;document.getElementById('tryOnProductImage').src=photos[tryOnPhotoIndex];document.getElementById('tryOnInfo').textContent=`360 photo preview ${tryOnPhotoIndex+1}/${photos.length}. Upload multi-angle photos for a complete 360 view.`;}
 
