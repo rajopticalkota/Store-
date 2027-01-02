@@ -195,7 +195,7 @@
         }
         /* Live virtual try-on */
         .tryon-stage { position:relative; width:100%; max-width:640px; margin:12px auto; aspect-ratio:4/3; background:#0f172a; border-radius:14px; overflow:hidden; }
-        .tryon-stage video { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+        .tryon-stage video { width:100%; height:100%; object-fit:contain; transform:scaleX(-1); background:#0f172a; }
         .tryon-glasses { position:absolute; display:none; left:50%; top:50%; width:42%; height:auto; max-width:none; object-fit:contain; transform:translate(-50%,-50%); transform-origin:center; transform-style:preserve-3d; backface-visibility:hidden; pointer-events:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.28)); will-change:left,top,width,transform; }
         .tryon-info { max-width:640px; margin:10px auto; padding:12px; border-radius:10px; background:#eff6ff; color:#1e3a8a; font-size:13px; line-height:1.55; }
         .tryon-actions { display:flex; gap:8px; flex-wrap:wrap; max-width:640px; margin:10px auto; }
@@ -711,7 +711,7 @@ footer,.store-footer{border-radius:14px}
 #tryOnModal .tryon-appbar{min-height:38px;margin:0 0 3px;gap:6px}
 #tryOnModal .tryon-appbar strong{font-size:16px;white-space:nowrap}
 #tryOnModal #tryOnProductName{font-size:10px!important;line-height:1.25;margin:2px 0 4px!important;max-height:27px;overflow:hidden}
-#tryOnModal .tryon-stage{width:100%;height:clamp(170px,30dvh,245px);aspect-ratio:auto;margin:4px auto 5px;border-radius:12px;max-width:100%}
+#tryOnModal .tryon-stage{width:100%;height:clamp(270px,44dvh,430px);aspect-ratio:3/4;margin:6px auto 8px;border-radius:12px;max-width:520px}
 #tryOnModal .tryon-product-overlay{left:7px;right:7px;bottom:7px;min-height:0;padding:5px 7px;gap:6px;border-radius:9px}
 #tryOnModal .tryon-product-overlay>img{width:48px;height:42px;flex:0 0 48px}
 #tryOnModal .tryon-product-details{gap:2px}
@@ -739,12 +739,13 @@ footer,.store-footer{border-radius:14px}
 @media(max-width:520px){
  #tryOnModal{padding:0!important}
  #tryOnModal .modal-content.tryon-modal-content{width:100%;max-width:none!important;height:100dvh;min-height:0;max-height:100dvh;margin:0;padding:6px 8px 8px;border-radius:0;overflow-y:auto;overscroll-behavior:contain}
- #tryOnModal .tryon-stage{height:clamp(165px,29dvh,225px);aspect-ratio:auto;border-radius:10px}
+ #tryOnModal .tryon-stage{height:clamp(260px,42dvh,390px);aspect-ratio:3/4;border-radius:10px}
  #tryOnModal .tryon-side-left{left:4px}#tryOnModal .tryon-side-right{right:4px}
 }
-@media(max-height:650px){#tryOnModal .tryon-stage{height:24dvh;min-height:140px}#tryOnModal .tryon-product-overlay{bottom:4px}#tryOnModal .tryon-info{display:none}}
+@media(max-height:650px){#tryOnModal .tryon-stage{height:38dvh;min-height:220px}#tryOnModal .tryon-product-overlay{bottom:4px}#tryOnModal .tryon-info{display:none}}
 </style>
 
+<style id="rok-instant-product-loading-style">@keyframes rokLoadSlide{from{transform:translateX(-35%)}to{transform:translateX(150%)}} .rok-product-loading{min-height:104px;display:flex;flex-direction:column;justify-content:center;}</style>
 </head>
 <body>
     <div class="top-banner">🏠 HOME EYE TESTING & EYEWEAR SERVICE — AVAILABLE IN KOTA & NEARBY AREAS! Book a Home Visit for Eye Testing, Frame Selection & Lens Selection! | 🎉 Blue Cut Lenses Starting at ₹349</div>
@@ -1177,6 +1178,7 @@ footer,.store-footer{border-radius:14px}
                 <button class="btn-outline" onclick="switchTab('tabOrders'); renderAdminOrders();">Orders & Status</button>
                 <button class="btn-outline" onclick="switchTab('tabReviews'); renderAdminReviews();">⭐ Customer Reviews</button>
                 <button class="btn-outline" onclick="switchTab('tabInstalls'); loadInstallStats();">📲 App Installs</button>
+                <button class="btn-outline" onclick="switchTab('tabProductAnalytics'); loadProductAnalytics();">📊 Product Interest & Views</button>
                 <button class="btn-outline" onclick="switchTab('tabSettings')">Store Settings</button>
                 <button class="btn-outline" onclick="switchTab('tabDiagnostics'); renderAdminDiagnostics();">🛡️ System Test & Errors</button>
             </div>
@@ -1277,6 +1279,7 @@ footer,.store-footer{border-radius:14px}
 
             <div id="tabOrders" class="admin-section"><h3>Orders & Status Updates</h3><div id="adminOrdersList" style="margin-top:10px;"></div></div>
             <div id="tabReviews" class="admin-section"><h3>⭐ Customer Reviews Approval</h3><p class="meta">Customer reviews appear on products only after approval.</p><div id="adminReviewsList" style="margin-top:10px;"></div></div>
+            <div id="tabProductAnalytics" class="admin-section"><h3>📊 Product Interest &amp; Views</h3><p class="meta">ग्राहक किस प्रोडक्ट को देख रहे हैं, Try-On कर रहे हैं, पसंदीदा में जोड़ रहे हैं, Compare कर रहे हैं या खरीदने के लिए खोल रहे हैं — यहाँ रिपोर्ट देखें। नए प्रकाशित प्रोडक्ट भी ग्राहक की गतिविधि आते ही रिपोर्ट में दिखेंगे।</p><div id="productAnalyticsSummary" class="summary-box" style="margin:10px 0;">रिपोर्ट लोड हो रही है…</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"><button class="btn-outline" onclick="loadProductAnalytics()">↻ Refresh Report</button></div><div id="productAnalyticsTable"></div><p class="meta" style="margin-top:10px;">नोट: ये रुचि के संकेत हैं, पक्के खरीद ऑर्डर नहीं। एक ही ग्राहक की कई गतिविधियाँ अलग-अलग गिनी जा सकती हैं।</p></div>
             <div id="tabInstalls" class="admin-section"><h3>📲 App Install Report</h3><p class="meta">This shows the estimated number of devices that have installed the app.</p><div class="summary-box" style="margin-top:12px;"><div style="font-size:13px;">Total tracked app installs</div><div id="installCountValue" style="font-size:30px;font-weight:800;color:#166534;">—</div><small id="installCountNote">Loading install count from Firebase…</small></div><button class="btn-outline" onclick="loadInstallStats()">↻ Refresh Count</button></div>
 
             <div id="tabDiagnostics" class="admin-section">
@@ -2785,6 +2788,34 @@ footer,.store-footer{border-radius:14px}
             renderProducts();
             document.getElementById('productGrid')?.scrollIntoView({behavior:'smooth',block:'start'});
         }
+        // Product-interest analytics: anonymous browser session events; no customer name/phone is collected here.
+        const rokSeenProductsThisSession = new Set();
+        function trackProductInterest(productId, action) {
+            try {
+                const f = (storeData.frames || []).find(x => String(x.id) === String(productId));
+                if (!f) return;
+                const event = { productId:String(f.id), productName:String(f.model || 'Product'), category:String(f.cat || ''), colour:String(f.color || ''), action:String(action), at:new Date().toISOString(), sessionId:(sessionStorage.getItem('rok_analytics_session') || (()=>{const v='s-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);sessionStorage.setItem('rok_analytics_session',v);return v})()) };
+                fetch(`${DB_URL}/productAnalytics/events.json`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(event),keepalive:true}).catch(()=>{});
+            } catch (e) { console.warn('Product analytics event could not be queued:', e); }
+        }
+        async function loadProductAnalytics() {
+            const summary=document.getElementById('productAnalyticsSummary'), table=document.getElementById('productAnalyticsTable');
+            if(!summary || !table) return;
+            summary.textContent='रिपोर्ट लोड हो रही है…'; table.innerHTML='';
+            try {
+                const res=await fetch(`${DB_URL}/productAnalytics/events.json`,{cache:'no-store'});
+                if(!res.ok) throw new Error('Firebase read blocked');
+                const raw=await res.json(); const events=raw && typeof raw==='object'?Object.values(raw):[];
+                const stats=new Map();
+                (storeData.frames || []).forEach(f=>stats.set(String(f.id),{id:String(f.id),name:f.model||'Product',category:f.cat||'',views:0,tryon:0,favourite:0,compare:0,buy:0,listing:0,last:''}));
+                events.forEach(e=>{if(!e||!e.productId)return;let x=stats.get(String(e.productId));if(!x){x={id:String(e.productId),name:e.productName||'Product',category:e.category||'',views:0,tryon:0,favourite:0,compare:0,buy:0,listing:0,last:e.at||''};stats.set(String(e.productId),x)};if(e.action==='product_view')x.views++;if(e.action==='try_on')x.tryon++;if(e.action==='favourite')x.favourite++;if(e.action==='compare')x.compare++;if(e.action==='buy_open')x.buy++;if(e.action==='listing_seen')x.listing++;if(String(e.at||'')>x.last)x.last=e.at;});
+                const rows=[...stats.values()].sort((a,b)=>(b.tryon+b.favourite+b.compare+b.buy+b.views)-(a.tryon+a.favourite+a.compare+a.buy+a.views));
+                const total=key=>rows.reduce((n,x)=>n+x[key],0);
+                summary.innerHTML=`<b>${events.length.toLocaleString('en-IN')} tracked actions</b><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;"><span>Product views: <b>${total('views')}</b></span><span>Try-Ons: <b>${total('tryon')}</b></span><span>Favourites: <b>${total('favourite')}</b></span><span>Compares: <b>${total('compare')}</b></span><span>Buy opens: <b>${total('buy')}</b></span></div>`;
+                table.innerHTML=rows.length?`<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr><th style="text-align:left;padding:7px;border-bottom:1px solid #ddd;">Product</th><th>Listing</th><th>Views</th><th>Try-On</th><th>♡</th><th>Compare</th><th>Buy</th></tr></thead><tbody>${rows.map(x=>`<tr><td style="padding:7px;border-bottom:1px solid #eee;"><b>${escapeReviewText(x.name)}</b><br><small>${escapeReviewText(x.category)}</small></td><td style="text-align:center;">${x.listing}</td><td style="text-align:center;">${x.views}</td><td style="text-align:center;">${x.tryon}</td><td style="text-align:center;">${x.favourite}</td><td style="text-align:center;">${x.compare}</td><td style="text-align:center;">${x.buy}</td></tr>`).join('')}</tbody></table></div>`:'अभी कोई product activity रिकॉर्ड नहीं हुई है। ग्राहक प्रोडक्ट देखेंगे/चुनेंगे तो यहाँ रिपोर्ट आएगी।';
+            } catch(e) { summary.textContent='Analytics नहीं पढ़ पाए। Firebase में productAnalytics path की read/write permissions जाँचें।'; table.textContent=''; }
+        }
+
         function renderProducts() {
             const cat = document.getElementById('filterCat').value;
             const type = document.getElementById('filterType').value;
@@ -2815,13 +2846,22 @@ footer,.store-footer{border-radius:14px}
             const listingCount = document.getElementById('productListingCount');
             if (listingCount) listingCount.textContent = `${filtered.length} products available`;
             if (!filtered.length) {
-                grid.innerHTML = "<p style='padding:15px; background:#fff; border-radius:8px;'>इस कैटेगरी में अभी कोई प्रोडक्ट उपलब्ध नहीं है। Admin से प्रोडक्ट publish होने पर यहाँ अपने आप दिखेगा।</p>";
+                // Never tell a customer that the store is empty while the first cloud
+                // catalogue request is still in flight. Cached products are rendered
+                // synchronously by initInstantCache(); this state is only for a first
+                // visit / cleared cache while Firebase is being contacted.
+                if (!cloudCatalogLoaded) {
+                    grid.innerHTML = `<div class="rok-product-loading" role="status" aria-live="polite" style="padding:18px;text-align:center;background:#fff;border:1px solid #e5e7eb;border-radius:12px;color:#475569;"><div style="font-size:24px;margin-bottom:6px;">👓</div><b>स्टोर के प्रोडक्ट लोड हो रहे हैं…</b><div style="font-size:12px;margin-top:5px;">कृपया एक क्षण रुकें। प्रोडक्ट मिलते ही अपने आप दिखेंगे।</div><div style="height:4px;background:#e5e7eb;border-radius:9px;overflow:hidden;margin:12px auto 0;max-width:220px;"><div style="height:100%;width:40%;background:#2563eb;border-radius:9px;animation:rokLoadSlide 1.1s ease-in-out infinite alternate;"></div></div></div>`;
+                    return;
+                }
+                grid.innerHTML = "<p style='padding:15px; background:#fff; border-radius:8px;'>इस कैटेगरी में अभी कोई प्रोडक्ट उपलब्ध नहीं है। नए प्रोडक्ट Admin से Publish होते ही यहाँ दिखेंगे।</p>";
                 return;
             }
             // Show one card per model, switching to the chosen real colour variant.
             const groups = new Map();
             filtered.forEach(f => { const key=productColourKey(f); if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(f); });
             const visible = Array.from(groups.entries()).map(([key, variants]) => variants.find(v => String(v.id) === productColourSelection.get(key)) || variants[0]);
+            visible.forEach(f => { const k=String(f.id); if(!rokSeenProductsThisSession.has(k)){rokSeenProductsThisSession.add(k);trackProductInterest(k,'listing_seen');} });
             grid.innerHTML = visible.map(f => {
                 const photos = getProductPhotoUrls(f);
                 const isCareProduct = ['contact lenses - clear','lens solution'].includes(String(f.cat || '').trim().toLowerCase());
@@ -2890,6 +2930,7 @@ footer,.store-footer{border-radius:14px}
             return viewer;
         }
         function openProductGallery(frameId, index=0) {
+            trackProductInterest(frameId, 'product_view');
             const pools = Object.values(storeData || {}).filter(Array.isArray);
             let frame = null, items = [];
             const candidates = [
@@ -3010,6 +3051,7 @@ footer,.store-footer{border-radius:14px}
             }
         }
         function openBuyModal(frameId) {
+            trackProductInterest(frameId, 'buy_open');
             document.querySelector("#buyModal .modal-content").innerHTML=originalBuyModalContent;
             // A fresh product selection starts a fresh order form; previous successful submissions stay locked.
             orderSubmissionInProgress = false;
@@ -4750,12 +4792,17 @@ async function renderCustomerOrders() {
         let tryOnPhotoIndex = 0;
         let tryOnSizeChoice = 'M';
 
-        function openTryOn(frameId) {
+        async function openTryOn(frameId) {
+            trackProductInterest(frameId, 'try_on');
             const frame = (storeData.frames || []).find(f => String(f.id) === String(frameId));
             if (!frame) return alert('Frame not found. Please refresh the page.');
-            const photo = (frame.photos || [])[0];
-            if (!photo) return alert('No photo is available for this frame.');
+            const photos = (frame.photos || []).filter(Boolean);
+            if (!photos.length) return alert('No photo is available for this frame.');
             tryOnFrame = frame;
+            // Select the most front-facing-looking photo from any of the five upload slots.
+            // A symmetry score is a best-effort browser heuristic; admin can still control
+            // quality by uploading a clear straight-on front image among the product photos.
+            const photo = await chooseTryOnFrontPhoto(photos);
             const glasses = document.getElementById('tryOnGlasses');
             tryOnPreparedPhoto = null;
             tryOnSmoothed = null;
@@ -4792,12 +4839,45 @@ async function renderCustomerOrders() {
             document.getElementById('tryOnEraseBtn').innerHTML = '⌫<small>Erase Frame</small>';
             document.querySelectorAll('.tryon-size-row button').forEach(b=>b.classList.toggle('active',b.textContent.trim()==='M'));
             document.getElementById('tryOnZoom').value = '100';
-            document.getElementById('tryOnInfo').textContent = 'The front camera will start. Hold the phone at eye level; the glasses will automatically align with your eyes and nose.';
+            document.getElementById('tryOnInfo').textContent = 'The front-facing product photo is selected automatically from the uploaded photos. Hold the phone at eye level; the frame aligns with your eyes and nose. A clear straight-on front photo gives the best preview.';
             document.getElementById('startTryOnBtn').disabled = false;
             document.getElementById('startTryOnBtn').textContent = '▶ Start Camera';
             openModal('tryOnModal');
             // Start the front camera from the Try On click; permission may be required.
             startTryOn();
+        }
+
+
+        async function chooseTryOnFrontPhoto(photos) {
+            if (photos.length < 2) return photos[0];
+            const scored = await Promise.all(photos.map(async (src, index) => {
+                try {
+                    const img = new Image(); img.crossOrigin = 'anonymous';
+                    await new Promise((resolve, reject) => { img.onload=resolve; img.onerror=reject; img.src=src; });
+                    const c=document.createElement('canvas'); c.width=48; c.height=32;
+                    const ctx=c.getContext('2d',{willReadFrequently:true});
+                    ctx.drawImage(img,0,0,48,32);
+                    const d=ctx.getImageData(0,0,48,32).data;
+                    let diff=0, weight=0, centerMass=0, outerMass=0;
+                    for(let y=5;y<27;y++) for(let x=2;x<24;x++) {
+                        const a=(y*48+x)*4, b=(y*48+(47-x))*4;
+                        const la=.299*d[a]+.587*d[a+1]+.114*d[a+2];
+                        const lb=.299*d[b]+.587*d[b+1]+.114*d[b+2];
+                        const wa=(d[a+3]||0)/255, wb=(d[b+3]||0)/255;
+                        diff += Math.abs(la-lb)*Math.min(wa,wb) + Math.abs(wa-wb)*100;
+                        weight += 1;
+                        const edge=Math.abs(la-235)+Math.abs(lb-235);
+                        if(x>=12 && x<=18) centerMass+=edge; else outerMass+=edge;
+                    }
+                    const symmetry=1-Math.min(1,diff/(weight*90));
+                    // Prefer a balanced, centered frame silhouette; mildly penalize portraits
+                    // and strongly side-on product views. This cannot replace a vision model.
+                    const centerRatio=centerMass/Math.max(1,centerMass+outerMass);
+                    return {src, index, score:symmetry*.78+centerRatio*.22};
+                } catch(e) { return {src,index,score:index===0?.5:0}; }
+            }));
+            scored.sort((a,b)=>b.score-a.score);
+            return scored[0]?.src || photos[0];
         }
 
         // Prepare a front-frame overlay. Remove only near-white background connected
@@ -4815,32 +4895,44 @@ async function renderCustomerOrders() {
                 img.onload = () => {
                     try {
                         const c = document.createElement('canvas');
-                        const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+                        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
                         const w = c.width = Math.max(1, Math.round(img.naturalWidth * scale));
                         const h = c.height = Math.max(1, Math.round(img.naturalHeight * scale));
                         const ctx = c.getContext('2d', {willReadFrequently:true});
                         ctx.drawImage(img, 0, 0, w, h);
                         const im = ctx.getImageData(0,0,w,h), d = im.data;
-                        let minX=w, minY=h, maxX=-1, maxY=-1;
-                        for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
+                        let minX=w,minY=h,maxX=-1,maxY=-1;
+                        for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
                             const i=(y*w+x)*4;
-                            const lo=Math.min(d[i],d[i+1],d[i+2]);
-                            const hi=Math.max(d[i],d[i+1],d[i+2]);
-                            // Preserve existing transparency; remove near-white
-                            // background and white lens interiors, soften edges.
-                            if (lo>235 && hi-lo<20) d[i+3]=0;
-                            else if (lo>210 && hi-lo<24)
-                                d[i+3]=Math.round(d[i+3]*Math.max(0,Math.min(1,(235-lo)/25)));
-                            if (d[i+3]>24) {
-                                minX=Math.min(minX,x); maxX=Math.max(maxX,x);
-                                minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+                            const r=d[i],g=d[i+1],b=d[i+2];
+                            const hi=Math.max(r,g,b), lo=Math.min(r,g,b);
+                            const bright=(r+g+b)/3;
+                            const lowChroma=hi-lo<34;
+                            // Remove white studio backdrop AND bright lens interiors even when
+                            // enclosed by the rim. Keep darker/silver frame contours and nose pads.
+                            if(lowChroma && bright>232) d[i+3]=0;
+                            else if(lowChroma && bright>211) {
+                                const keep=Math.max(0,Math.min(1,(232-bright)/21));
+                                d[i+3]=Math.round(d[i+3]*keep);
+                            }
+                            if(d[i+3]>18) {
+                                minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+                                minY=Math.min(minY,y);maxY=Math.max(maxY,y);
                             }
                         }
-                        if(maxX<minX || maxY<minY) { resolve(src); return; }
+                        if(maxX<=minX || maxY<=minY) { resolve(src); return; }
                         ctx.putImageData(im,0,0);
+                        const fullW=maxX-minX+1, fullH=maxY-minY+1;
+                        // Trim temple arms from the outermost sides while retaining the
+                        // front rims. Admin can upload a straight-on image for best results.
+                        const sideTrim=Math.round(fullW*.045);
+                        const pad=Math.max(3,Math.round(Math.min(fullW,fullH)*.012));
+                        const x0=Math.max(0,minX+sideTrim-pad);
+                        const x1=Math.min(w,maxX-sideTrim+pad+1);
+                        const y0=Math.max(0,minY-pad), y1=Math.min(h,maxY+pad+1);
                         const out=document.createElement('canvas');
-                        out.width=maxX-minX+1; out.height=maxY-minY+1;
-                        out.getContext('2d').drawImage(c,minX,minY,out.width,out.height,0,0,out.width,out.height);
+                        out.width=Math.max(1,x1-x0);out.height=Math.max(1,y1-y0);
+                        out.getContext('2d').drawImage(c,x0,y0,out.width,out.height,0,0,out.width,out.height);
                         resolve(out.toDataURL('image/png'));
                     } catch(e) { resolve(src); }
                 };
@@ -4911,7 +5003,7 @@ async function renderCustomerOrders() {
                 const video = document.getElementById('tryOnVideo');
                 // Ask for camera permission immediately inside the button click. Loading external
                 // face-tracking scripts first can consume the browser user gesture on some phones.
-                try { tryOnStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720}},audio:false}); } catch (cameraError) { tryOnStream = await navigator.mediaDevices.getUserMedia({video:true,audio:false}); }
+                try { tryOnStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:0.75}},audio:false}); } catch (cameraError) { tryOnStream = await navigator.mediaDevices.getUserMedia({video:true,audio:false}); }
                 video.srcObject = tryOnStream;
                 await video.play();
                 await loadTryOnLibrary();
@@ -4931,11 +5023,11 @@ async function renderCustomerOrders() {
                     const noseBridge = face[168] || face[6] || face[1];
                     const stageW = stage.clientWidth, stageH = stage.clientHeight;
                     const videoW = video.videoWidth || 640, videoH = video.videoHeight || 480;
-                    const coverScale = Math.max(stageW / videoW, stageH / videoH);
-                    const renderedW = videoW * coverScale, renderedH = videoH * coverScale;
-                    const cropX = (renderedW - stageW) / 2, cropY = (renderedH - stageH) / 2;
-                    const mapX = nx => stageW - (nx * renderedW - cropX);
-                    const mapY = ny => ny * renderedH - cropY;
+                    const containScale = Math.min(stageW / videoW, stageH / videoH);
+                    const renderedW = videoW * containScale, renderedH = videoH * containScale;
+                    const offsetX = (stageW - renderedW) / 2, offsetY = (stageH - renderedH) / 2;
+                    const mapX = nx => stageW - (nx * renderedW + offsetX);
+                    const mapY = ny => ny * renderedH + offsetY;
                     let x1 = mapX(leftEye.x), y1 = mapY(leftEye.y);
                     let x2 = mapX(rightEye.x), y2 = mapY(rightEye.y);
                     if (x1 > x2) { [x1, x2] = [x2, x1]; [y1, y2] = [y2, y1]; }
@@ -5033,8 +5125,9 @@ async function renderCustomerOrders() {
             canvas.width = stage.clientWidth * 2; canvas.height = stage.clientHeight * 2;
             const ctx = canvas.getContext('2d');
             ctx.save(); ctx.scale(2,2); ctx.translate(stage.clientWidth,0); ctx.scale(-1,1);
-            const scale = Math.max(stage.clientWidth/video.videoWidth, stage.clientHeight/video.videoHeight);
+            const scale = Math.min(stage.clientWidth/video.videoWidth, stage.clientHeight/video.videoHeight);
             const vw=video.videoWidth*scale, vh=video.videoHeight*scale;
+            ctx.fillStyle='#0f172a'; ctx.fillRect(0,0,stage.clientWidth,stage.clientHeight);
             ctx.drawImage(video,(stage.clientWidth-vw)/2,(stage.clientHeight-vh)/2,vw,vh);
             ctx.restore();
             // Draw using the same unrotated dimensions and transform as the preview.
@@ -5257,9 +5350,9 @@ async function renderCustomerOrders() {
  function getWish(){try{return JSON.parse(localStorage.getItem(WKEY)||'[]').map(String)}catch(e){return []}}
  function setWish(a){const clean=[...new Set(a.map(String))].slice(0,500);try{localStorage.setItem(WKEY,JSON.stringify(clean))}catch(e){};const el=document.getElementById('rokWishlistCount');if(el)el.textContent=String(clean.length);document.querySelectorAll('.rok-heart-btn[data-wish-id]').forEach(b=>{const on=clean.includes(String(b.dataset.wishId));b.classList.toggle('is-wished',on);b.textContent=on?'♥':'♡';b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'Remove from favourites':'Add to favourites');b.title=on?'पसंदीदा से हटाएँ':'पसंदीदा में जोड़ें'})}
  function frameById(id){return ((typeof storeData !== 'undefined' && storeData.frames) || []).find(f=>String(f.id)===String(id))}
- window.toggleRokWishlist=function(id){const a=getWish(),k=String(id),next=a.includes(k)?a.filter(x=>x!==k):[...a,k];setWish(next);return next.includes(k)};
+ window.toggleRokWishlist=function(id){const a=getWish(),k=String(id),next=a.includes(k)?a.filter(x=>x!==k):[...a,k];setWish(next);if(next.includes(k)&&typeof trackProductInterest==='function')trackProductInterest(k,'favourite');return next.includes(k)};
  window.showRokWishlist=function(){const a=getWish();if(!a.length)return alert('अभी कोई पसंदीदा फ्रेम सेव नहीं है।');const rows=a.map((id,i)=>{const f=frameById(id);return f?`${i+1}. ${f.model||'Frame'} — ₹${Number(f.price||0).toLocaleString('en-IN')}`:null}).filter(Boolean);alert('आपके पसंदीदा फ्रेम:\n'+(rows.join('\n')||'Saved products are not currently in the catalogue.'))};
- window.toggleRokCompare=function(id){const k=String(id);if(compareIds.includes(k))compareIds=compareIds.filter(x=>x!==k);else{if(compareIds.length>=3)return alert('एक बार में अधिकतम 3 फ्रेम compare कर सकते हैं।');compareIds.push(k)};renderCompare()};
+ window.toggleRokCompare=function(id){const k=String(id);if(compareIds.includes(k))compareIds=compareIds.filter(x=>x!==k);else{if(compareIds.length>=3)return alert('एक बार में अधिकतम 3 फ्रेम compare कर सकते हैं।');compareIds.push(k);if(typeof trackProductInterest==='function')trackProductInterest(k,'compare')};renderCompare()};
  function renderCompare(){const tray=document.getElementById('rokCompareTray'),items=document.getElementById('rokCompareItems');if(!tray)return;tray.style.display=compareIds.length?'block':'none';document.getElementById('rokCompareCount').textContent=compareIds.length;items.textContent=compareIds.map(id=>{const f=frameById(id);return f?`${f.model||'Frame'} ₹${Number(f.price||0).toLocaleString('en-IN')}`:'Unavailable'}).join('  |  ')}
  window.clearRokCompare=function(){compareIds=[];renderCompare()};
  window.showRokComparison=function(){const fs=compareIds.map(frameById).filter(Boolean);if(!fs.length)return;const lines=fs.map((f,i)=>`${i+1}. ${f.model||'Frame'}\nPrice: ₹${f.price||0}\nColour: ${f.color||'Not specified'}\nSize: ${f.size||'Not specified'}\nType: ${f.type||'Not specified'}\nCategory: ${f.cat||'Not specified'}`).join('\n\n');alert('FRAME COMPARISON\n\n'+lines)};
